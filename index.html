@@ -72,6 +72,11 @@ details summary{font-weight:800;font-size:17px;cursor:pointer;padding:4px 0}
 <input id="manualNum" inputmode="numeric" placeholder="番号を手で入れる">
 <button id="manualBtn" class="sub" style="flex:0 0 110px">記録する</button>
 </div>
+<div style="margin-top:14px">
+<label for="readerInput">バーコードリーダー用（ここをタップしてから読み取る）</label>
+<input id="readerInput" placeholder="リーダーでQRを読み取ると自動で記録されます" autocomplete="off" autocapitalize="off">
+<small class="note" style="margin-top:6px">BluetoothリーダーをiPadに接続し、この欄を選んだ状態でクリアファイルのQRを読み取ってください。読み取るたびに記録され、欄は空に戻ります。</small>
+</div>
 </div>
 
 <div class="card">
@@ -12683,6 +12688,32 @@ $('deleteAll').onclick=function(){
   $('scanMsg').textContent='記録を消しました';$('scanMsg').className='';
  }
 };
+var readerEl=$('readerInput');
+function handleReaderValue(v){
+ v=(v||'').trim();if(!v)return;
+ var n=parsePayload(v);
+ if(n===null&&/^\d{1,2}$/.test(v))n=parseInt(v,10);
+ if(n===null){
+  $('scanMsg').textContent='読み取れませんでした（'+v+'）';
+  $('scanMsg').className='warn';beep(false);return;
+ }
+ record(n,true);
+}
+readerEl.addEventListener('keydown',function(e){
+ if(e.key==='Enter'){e.preventDefault();handleReaderValue(readerEl.value);readerEl.value='';}
+});
+readerEl.addEventListener('blur',function(){readerEl.value='';});
+// リーダーが欄外に打ってしまった場合の受け止め（高速入力＋Enter）
+var wedgeBuf='',wedgeLast=0;
+document.addEventListener('keydown',function(e){
+ var tag=(document.activeElement&&document.activeElement.tagName)||'';
+ if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
+ var now=Date.now();
+ if(now-wedgeLast>120)wedgeBuf='';
+ wedgeLast=now;
+ if(e.key==='Enter'){if(wedgeBuf){handleReaderValue(wedgeBuf);wedgeBuf='';}}
+ else if(e.key&&e.key.length===1){wedgeBuf+=e.key;}
+});
 renderAll();
 </script>
 </body>
