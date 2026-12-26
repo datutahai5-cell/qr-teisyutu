@@ -4,38 +4,60 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>提出物チェック（オフライン）</title>
+<title>QRコード提出物チェック（オフライン）</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f6f7f5;color:#222}
-header{background:#2e6b4f;color:#fff;padding:14px 16px}
-header h1{margin:0;font-size:20px}
-header p{margin:4px 0 0;font-size:13px;opacity:.9}
-main{padding:14px;max-width:900px;margin:0 auto}
-.card{background:#fff;border:1px solid #ddd;border-radius:14px;padding:14px;margin-bottom:14px}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(160deg,#dfe8e6,#f4f1ea 55%,#d8e2df);color:#2b1c12;min-height:100vh}
+main{padding:16px;max-width:900px;margin:0 auto}
+.screen{display:none}.screen.on{display:block}
+.topHead{display:flex;align-items:center;gap:16px;margin:26px 4px 8px}
+.qrMark{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:96px;height:96px;flex:0 0 96px}
+.qrMark i{border:11px solid #3a2415;border-radius:12px;position:relative}
+.qrMark i:after{content:"";position:absolute;inset:11px;background:#3a2415;border-radius:3px}
+.qrMark i.dots{border:0}.qrMark i.dots:after{inset:0;background:radial-gradient(circle at 25% 25%,#3a2415 18%,transparent 19%),radial-gradient(circle at 75% 25%,#3a2415 18%,transparent 19%),radial-gradient(circle at 50% 55%,#3a2415 18%,transparent 19%),radial-gradient(circle at 25% 85%,#3a2415 18%,transparent 19%),radial-gradient(circle at 80% 85%,#3a2415 18%,transparent 19%)}
+.topHead h1{margin:0;font-size:40px;line-height:1.25;letter-spacing:.02em}
+.topHead p{margin:6px 0 0;color:#5b4a3a;font-size:14px;font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+.tile{border:0;border-radius:26px;background:linear-gradient(150deg,#f28a1d,#e56f00);color:#fff;min-height:118px;padding:18px 10px;font-size:23px;font-weight:800;line-height:1.35;cursor:pointer;box-shadow:0 8px 20px rgba(120,60,0,.18)}
+.tile .ic{display:block;font-size:30px;margin-bottom:6px;font-weight:400}
+.tile.wide{grid-column:1/-1}
+.scanBig{width:100%;border:0;border-radius:28px;background:linear-gradient(150deg,#0b9bbd,#0783a6);color:#fff;font-size:30px;font-weight:800;padding:34px 12px;margin-top:16px;cursor:pointer;box-shadow:0 10px 24px rgba(0,90,120,.25)}
+.card{background:rgba(255,255,255,.94);border:1px solid #ddd;border-radius:16px;padding:16px;margin-bottom:14px}
+.bar{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
+.bar h2{margin:0;font-size:26px}
+.back{border:0;border-radius:999px;background:#fff;width:52px;height:52px;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 label{font-size:14px;font-weight:700;display:block;margin-bottom:6px}
-input,select{font-size:17px;padding:10px;border:1px solid #bbb;border-radius:10px;width:100%}
-button{font-size:16px;font-weight:700;padding:12px 16px;border:0;border-radius:12px;background:#2e6b4f;color:#fff;cursor:pointer}
-button.sub{background:#e8ece9;color:#222}
+input,select{font-size:17px;padding:11px;border:1px solid #bbb;border-radius:10px;width:100%;background:#fff}
+button{font-size:16px;font-weight:700;padding:12px 16px;border:0;border-radius:12px;background:#e56f00;color:#fff;cursor:pointer}
+button.sub{background:#ece7df;color:#2b1c12}
+button.blue{background:#0783a6}
 button.danger{background:#b3402e}
 .row{display:flex;gap:10px}.row>*{flex:1}
-#videoWrap{display:none;position:relative;background:#000;border-radius:14px;overflow:hidden}
+#videoWrap{display:none;background:#000;border-radius:14px;overflow:hidden}
 #video{width:100%;display:block}
-#scanMsg{font-size:22px;font-weight:800;text-align:center;padding:12px;min-height:56px}
+#scanMsg{font-size:24px;font-weight:800;text-align:center;padding:12px;min-height:58px}
 #scanMsg.ok{color:#1e7a3c}#scanMsg.warn{color:#b3402e}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
 .cell{border:2px solid #ccc;border-radius:12px;padding:10px 4px;text-align:center;background:#fff;cursor:pointer}
-.cell .num{font-size:24px;font-weight:800}
+.cell .num{font-size:25px;font-weight:800}
 .cell .nm{font-size:12px;color:#555;min-height:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cell.done{background:#dff2e3;border-color:#2e9e57}
-.cell.done .st{color:#1e7a3c;font-weight:800;font-size:13px}
-.cell .st{color:#b3402e;font-weight:700;font-size:13px}
-.summary{font-size:17px;font-weight:700;margin-bottom:10px}
-.missing{font-size:16px;line-height:1.7}
+.cell .st{font-weight:800;font-size:13px;color:#b3402e}
+.cell.done{background:#dff2e3;border-color:#2e9e57}.cell.done .st{color:#1e7a3c}
+.cell.late{background:#fff3c4;border-color:#d9a400}.cell.late .st{color:#8a6400}
+.cell.forgot{background:#fde3de;border-color:#d95f4b}.cell.forgot .st{color:#b3402e}
+.cell.absent{background:#e8e8e8;border-color:#999}.cell.absent .st{color:#555}
+.summary{font-size:18px;font-weight:800;margin-bottom:10px;line-height:1.6}
+.missingBig{font-size:34px;font-weight:900;line-height:1.5;color:#b3402e;word-break:break-all}
+.missingBig .all{color:#1e7a3c}
 small.note{color:#666;line-height:1.6;display:block}
-details summary{font-weight:800;font-size:17px;cursor:pointer;padding:4px 0}
 .nameRow{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .nameRow span{width:44px;font-weight:800;text-align:right}
+.itemRow{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.itemRow .grow{flex:1;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid #e5e0d8;padding:8px 4px;text-align:center}
+th{background:#fff4e8}
+td:first-child,th:first-child{text-align:left}
 #printArea{display:none}
 @media print{
  body>*{display:none!important}
@@ -44,67 +66,143 @@ details summary{font-weight:800;font-size:17px;cursor:pointer;padding:4px 0}
  .pcard .pnum{font-size:30px;font-weight:800}
  .pcard svg{width:130px;height:130px}
 }
+@media(max-width:560px){.topHead h1{font-size:30px}.qrMark{width:72px;height:72px;flex-basis:72px}.qrMark i{border-width:8px}.tile{font-size:19px;min-height:104px}.scanBig{font-size:25px}}
 </style>
 </head>
 <body>
-<header>
-<h1>提出物チェック</h1>
-<p>記録はこの端末の中だけ。ネットへは送りません。</p>
-</header>
 <main>
-<div class="card">
-<label for="itemSel">提出物</label>
-<select id="itemSel"></select>
-<div class="row" style="margin-top:10px">
-<input id="newItem" placeholder="新しい提出物（例：宿題・承諾書）">
-<button id="addItem" style="flex:0 0 110px">追加</button>
-</div>
-</div>
+<!-- トップ -->
+<section class="screen on" id="scr-home">
+ <div class="topHead">
+  <div class="qrMark"><i></i><i></i><i></i><i class="dots"></i></div>
+  <div><h1>QRコード<br>提出物チェック</h1><p>記録はこの端末の中だけ。ネットへは送りません。</p></div>
+ </div>
+ <div class="tiles">
+  <button class="tile" data-go="scr-items"><span class="ic">✎</span>提出物設定</button>
+  <button class="tile" data-go="scr-status"><span class="ic">▥</span>提出状況</button>
+  <button class="tile" data-go="scr-students"><span class="ic">👤</span>生徒追加<br>QRコード作成</button>
+  <button class="tile" data-go="scr-agg"><span class="ic">🎓</span>集計・その他評価</button>
+  <button class="tile wide" data-go="scr-backup"><span class="ic">☁</span>バックアップ（手動）</button>
+ </div>
+ <button class="scanBig" data-go="scr-scan">📷 QRコードスキャン</button>
+</section>
 
-<div class="card">
-<div id="scanMsg">カメラを始めて、カードをかざしてください</div>
-<div id="videoWrap"><video id="video" playsinline muted></video></div>
-<div class="row" style="margin-top:10px">
-<button id="startCam">カメラを始める</button>
-<button id="stopCam" class="sub">カメラを止める</button>
-</div>
-<div class="row" style="margin-top:10px">
-<input id="manualNum" inputmode="numeric" placeholder="番号を手で入れる">
-<button id="manualBtn" class="sub" style="flex:0 0 110px">記録する</button>
-</div>
-<div style="margin-top:14px">
-<label for="readerInput">バーコードリーダー用（ここをタップしてから読み取る）</label>
-<input id="readerInput" placeholder="リーダーでQRを読み取ると自動で記録されます" autocomplete="off" autocapitalize="off">
-<small class="note" style="margin-top:6px">BluetoothリーダーをiPadに接続し、この欄を選んだ状態でクリアファイルのQRを読み取ってください。読み取るたびに記録され、欄は空に戻ります。</small>
-</div>
-</div>
+<!-- スキャン -->
+<section class="screen" id="scr-scan">
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>QRコードスキャン</h2></div>
+ <div class="card">
+  <label for="scanItemSel">提出物（読む前に選んでください）</label>
+  <select id="scanItemSel"></select>
+  <div id="scanMsg">カメラを始めて、カードをかざしてください</div>
+  <div id="videoWrap"><video id="video" playsinline muted></video></div>
+  <div class="row" style="margin-top:10px">
+   <button id="startCam" class="blue">カメラを始める</button>
+   <button id="flipCam" class="sub">イン／アウト切替</button>
+   <button id="stopCam" class="sub">止める</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+   <input id="manualNum" inputmode="numeric" placeholder="番号を手で入れる">
+   <button id="manualBtn" class="sub" style="flex:0 0 110px">記録する</button>
+  </div>
+  <div style="margin-top:14px">
+   <label for="readerInput">バーコードリーダー用（ここをタップしてから読み取る）</label>
+   <input id="readerInput" placeholder="リーダーでQRを読み取ると自動で記録されます" autocomplete="off" autocapitalize="off">
+   <small class="note" style="margin-top:6px">BluetoothリーダーをiPadに接続し、この欄を選んだ状態でクリアファイルのQRを読み取ってください。</small>
+  </div>
+ </div>
+ <div class="card">
+  <div class="summary" id="scanSummary"></div>
+  <label>まだ出ていない番号</label>
+  <div class="missingBig" id="scanMissing"></div>
+ </div>
+</section>
 
-<div class="card">
-<div class="summary" id="summary"></div>
-<div class="grid" id="grid"></div>
-<p class="missing" id="missing"></p>
-<small class="note">番号をタップすると、提出済み／未提出を切り替えられます（間違いの直し用）。</small>
-</div>
+<!-- 提出状況 -->
+<section class="screen" id="scr-status">
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>提出状況</h2></div>
+ <div class="card">
+  <label for="statusItemSel">提出物</label>
+  <select id="statusItemSel"></select>
+ </div>
+ <div class="card">
+  <div class="summary" id="summary"></div>
+  <label>まだ出ていない番号（大きく表示）</label>
+  <div class="missingBig" id="missing"></div>
+ </div>
+ <div class="card">
+  <div class="grid" id="grid"></div>
+  <small class="note" style="margin-top:10px">番号をタップするたびに、未提出 → 提出済み → 忘れ → 欠席 → 遅れて提出 → 未提出、と切り替わります（間違いの直し用）。「忘れ」の子があとでQRを読めば、自動で「遅れて提出」になります。</small>
+ </div>
+</section>
 
-<div class="card">
-<details>
-<summary>設定・カード印刷・書き出し</summary>
-<div style="margin-top:12px">
-<label for="classSize">クラスの人数</label>
-<div class="row">
-<input id="classSize" type="number" min="1" max="60" inputmode="numeric">
-<button id="saveSize" class="sub" style="flex:0 0 110px">保存</button>
-</div>
-<p><button id="printCards" class="sub" style="width:100%">子ども用QRカードを印刷する</button></p>
-<small class="note">カードには出席番号だけが入ります。名前は入りません。</small>
-<p><button id="exportCsv" class="sub" style="width:100%">記録をCSVで書き出す（手動）</button></p>
-<label style="margin-top:16px">名前（任意・この端末の中だけに保存）</label>
-<div id="nameList"></div>
-<button id="saveNames" class="sub" style="width:100%">名前を保存</button>
-<p style="margin-top:20px"><button id="deleteAll" class="danger" style="width:100%">記録をすべて消す</button></p>
-</div>
-</details>
-</div>
+<!-- 提出物設定 -->
+<section class="screen" id="scr-items">
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>提出物設定</h2></div>
+ <div class="card">
+  <label for="newItem">新しい提出物</label>
+  <input id="newItem" placeholder="例：宿題・承諾書・音読カード">
+  <label for="newItemDate" style="margin-top:12px">日付</label>
+  <input id="newItemDate" type="date">
+  <button id="addItem" style="width:100%;margin-top:14px">追加する</button>
+ </div>
+ <div class="card">
+  <label>登録済みの提出物（タップで選択）</label>
+  <div id="itemList"></div>
+ </div>
+</section>
+
+<!-- 生徒・QR -->
+<section class="screen" id="scr-students">
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>生徒追加・QRコード作成</h2></div>
+ <div class="card">
+  <label for="classSize">クラスの人数</label>
+  <div class="row">
+   <input id="classSize" type="number" min="1" max="60" inputmode="numeric">
+   <button id="saveSize" class="sub" style="flex:0 0 110px">保存</button>
+  </div>
+  <p><button id="printCards" class="blue" style="width:100%">子ども用QRカードを印刷する</button></p>
+  <small class="note">カードには出席番号だけが入ります。名前は入りません。</small>
+ </div>
+ <div class="card">
+  <label>名前（任意・この端末の中だけに保存）</label>
+  <div id="nameList"></div>
+  <button id="saveNames" class="sub" style="width:100%">名前を保存</button>
+ </div>
+</section>
+
+<!-- 集計 -->
+<section class="screen" id="scr-agg">
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>集計・その他評価</h2></div>
+ <div class="card">
+  <div class="row">
+   <div><label for="aggFrom">いつから</label><input id="aggFrom" type="date"></div>
+   <div><label for="aggTo">いつまで</label><input id="aggTo" type="date"></div>
+  </div>
+  <small class="note" style="margin-top:8px">提出率は、欠席を除いた回数のうち提出できた割合です。「遅れて提出」も提出に数えます。</small>
+ </div>
+ <div class="card" style="overflow-x:auto">
+  <div class="summary" id="aggSummary"></div>
+  <table>
+   <thead><tr><th>番号</th><th>提出</th><th>遅れ</th><th>忘れ</th><th>欠席</th><th>提出率</th></tr></thead>
+   <tbody id="aggBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- バックアップ -->
+<section class="screen" id="scr-backup">
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>バックアップ（手動）</h2></div>
+ <div class="card">
+  <p style="line-height:1.7;margin-top:0">記録はこの端末の中だけにあります。端末を替えるときや、消えてしまうのが心配なときは、ファイルに書き出して保管してください。ネットへは送りません。</p>
+  <p><button id="exportBackup" class="blue" style="width:100%">記録をファイルに書き出す</button></p>
+  <p><button id="importBackupBtn" class="sub" style="width:100%">ファイルから読み込む（今の記録と入れ替え）</button></p>
+  <input id="importBackup" type="file" accept=".json,application/json" style="display:none">
+  <p><button id="exportCsv" class="sub" style="width:100%">記録をCSVで書き出す</button></p>
+ </div>
+ <div class="card">
+  <button id="deleteAll" class="danger" style="width:100%">記録をすべて消す</button>
+ </div>
+</section>
 </main>
 <div id="printArea"></div>
 <canvas id="cv" style="display:none"></canvas>
@@ -12515,13 +12613,26 @@ var qrcode = function() {
 <script>
 'use strict';
 var KEY='qr_teishutsu_v1';
+var LABELS={done:'提出済み',late:'遅れて提出',forgot:'忘れ',absent:'欠席',none:'未提出'};
 var state=load();
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function load(){
- try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return s;}catch(e){}
- return {size:40,names:{},items:[{id:Date.now(),name:'宿題',date:today(),done:{}}],current:0};
+ try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return normalize(s);}catch(e){}
+ return normalize({size:40,names:{},items:[{id:Date.now(),name:'宿題',date:today(),done:{}}],current:0});
+}
+function normalize(s){
+ s.size=Math.min(60,Math.max(1,parseInt(s.size,10)||40));
+ s.names=s.names||{};
+ s.items=(s.items&&s.items.length?s.items:[{id:Date.now(),name:'宿題',date:today(),done:{}}]).map(function(it){
+  it.records=it.records||{};
+  if(it.done){Object.keys(it.done).forEach(function(n){if(!it.records[n])it.records[n]={s:'done',t:it.done[n]};});}
+  delete it.done;
+  return it;
+ });
+ s.current=Math.min(s.items.length-1,Math.max(0,parseInt(s.current,10)||0));
+ return s;
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
-function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function checkDigit(n){return (n*7+3)%10;}
 function payload(n){return 'TEI-'+String(n).padStart(2,'0')+'-'+checkDigit(n);}
 function parsePayload(t){
@@ -12532,37 +12643,92 @@ function parsePayload(t){
  return n;
 }
 function cur(){return state.items[state.current];}
+function statusOf(it,n){var r=it.records[n];return r?r.s:'none';}
+function setStatus(it,n,s){
+ if(s==='none')delete it.records[n];
+ else it.records[n]={s:s,t:new Date().toISOString()};
+}
 var $=function(id){return document.getElementById(id);};
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function show(id){
+ document.querySelectorAll('.screen').forEach(function(el){el.classList.toggle('on',el.id===id);});
+ window.scrollTo(0,0);
+ if(id!=='scr-scan')stopCam();
+}
+document.querySelectorAll('[data-go]').forEach(function(b){
+ b.onclick=function(){show(b.dataset.go);};
+});
+
+function counts(it){
+ var c={done:0,late:0,forgot:0,absent:0,none:0,missing:[]};
+ for(var n=1;n<=state.size;n++){
+  var s=statusOf(it,n);c[s]++;
+  if(s==='none'||s==='forgot')c.missing.push(n);
+ }
+ return c;
+}
+function summaryText(it){
+ var c=counts(it);
+ return it.date+'　'+it.name+'：提出 '+(c.done+c.late)+' / '+state.size+' 人（遅れ '+c.late+'・忘れ '+c.forgot+'・欠席 '+c.absent+'）';
+}
+function missingHtml(it){
+ var c=counts(it);
+ if(!c.missing.length)return '<span class="all">全員そろいました</span>';
+ return c.missing.map(function(n){return statusOf(it,n)==='forgot'?n+'（忘れ）':String(n);}).join('、');
+}
 
 function renderItems(){
- var sel=$('itemSel');sel.innerHTML='';
- state.items.forEach(function(it,i){
-  var o=document.createElement('option');o.value=i;
-  o.textContent=it.date+'　'+it.name;sel.appendChild(o);
+ ['scanItemSel','statusItemSel'].forEach(function(id){
+  var sel=$(id);sel.innerHTML='';
+  state.items.forEach(function(it,i){
+   var o=document.createElement('option');o.value=i;
+   o.textContent=it.date+'　'+it.name;sel.appendChild(o);
+  });
+  sel.value=state.current;
  });
- sel.value=state.current;
+ var list=$('itemList');list.innerHTML='';
+ state.items.forEach(function(it,i){
+  var r=document.createElement('div');r.className='itemRow';
+  var g=document.createElement('div');g.className='grow';
+  g.textContent=(i===state.current?'● ':'')+it.date+'　'+it.name;
+  g.onclick=function(){state.current=i;save();renderAll();};
+  var del=document.createElement('button');del.className='sub';del.textContent='消す';
+  del.onclick=function(){
+   if(state.items.length<=1){alert('提出物が1つだけのときは消せません');return;}
+   if(confirm('「'+it.name+'」の記録を消します。よろしいですか？')){
+    state.items.splice(i,1);
+    if(state.current>=state.items.length)state.current=state.items.length-1;
+    save();renderAll();
+   }
+  };
+  r.appendChild(g);r.appendChild(del);list.appendChild(r);
+ });
 }
 function renderGrid(){
  var it=cur(),grid=$('grid');grid.innerHTML='';
- var doneCount=0,missing=[];
  for(var n=1;n<=state.size;n++){
   (function(n){
-   var done=!!it.done[n];
-   if(done)doneCount++;else missing.push(n);
+   var s=statusOf(it,n);
    var c=document.createElement('div');
-   c.className='cell'+(done?' done':'');
-   c.innerHTML='<div class="num">'+n+'</div><div class="nm">'+escapeHtml(state.names[n]||'')+'</div><div class="st">'+(done?'提出済み':'未提出')+'</div>';
+   c.className='cell'+(s!=='none'?' '+s:'');
+   c.innerHTML='<div class="num">'+n+'</div><div class="nm">'+escapeHtml(state.names[n]||'')+'</div><div class="st">'+LABELS[s]+'</div>';
    c.onclick=function(){
-    if(it.done[n])delete it.done[n];else it.done[n]=new Date().toISOString();
-    save();renderGrid();
+    var order=['none','done','forgot','absent','late'];
+    var next=order[(order.indexOf(statusOf(it,n))+1)%order.length];
+    setStatus(it,n,next);save();renderGrid();renderSummaries();
    };
    grid.appendChild(c);
   })(n);
  }
- $('summary').textContent=it.name+'：'+doneCount+' / '+state.size+' 人 提出済み';
- $('missing').textContent=missing.length?('未提出：'+missing.join('、')):'全員提出済みです';
 }
-function escapeHtml(s){return s.replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function renderSummaries(){
+ var it=cur();
+ $('summary').textContent=summaryText(it);
+ $('missing').innerHTML=missingHtml(it);
+ $('scanSummary').textContent=summaryText(it);
+ $('scanMissing').innerHTML=missingHtml(it);
+}
 function renderNames(){
  var wrap=$('nameList');wrap.innerHTML='';
  for(var n=1;n<=state.size;n++){
@@ -12573,7 +12739,25 @@ function renderNames(){
  }
  $('classSize').value=state.size;
 }
-function renderAll(){renderItems();renderGrid();renderNames();}
+function renderAgg(){
+ var from=$('aggFrom').value,to=$('aggTo').value;
+ var items=state.items.filter(function(it){
+  return (!from||it.date>=from)&&(!to||it.date<=to);
+ });
+ $('aggSummary').textContent='対象の提出物：'+items.length+' 件';
+ var body=$('aggBody');body.innerHTML='';
+ for(var n=1;n<=state.size;n++){
+  var c={done:0,late:0,forgot:0,absent:0};
+  items.forEach(function(it){var s=statusOf(it,n);if(c[s]!==undefined)c[s]++;});
+  var submitted=c.done+c.late;
+  var denom=items.length-c.absent;
+  var rate=denom>0?Math.round(submitted/denom*100)+'%':'―';
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td><b>'+n+'</b> '+escapeHtml(state.names[n]||'')+'</td><td>'+submitted+'</td><td>'+c.late+'</td><td>'+c.forgot+'</td><td>'+c.absent+'</td><td><b>'+rate+'</b></td>';
+  body.appendChild(tr);
+ }
+}
+function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderAgg();}
 
 var audioCtx=null;
 function beep(ok){
@@ -12586,24 +12770,24 @@ function beep(ok){
  }catch(e){}
  if(navigator.vibrate)navigator.vibrate(ok?60:[80,60,80]);
 }
-var lastScan={n:0,t:0};
 function record(n,fromScan){
  var msg=$('scanMsg');
  if(n<1||n>state.size){msg.textContent=n+'番は範囲外です';msg.className='warn';beep(false);return;}
- var it=cur();
- if(it.done[n]){
+ var it=cur(),s=statusOf(it,n);
+ if(s==='done'||s==='late'){
   msg.textContent=n+'番はもう提出済みです';msg.className='warn';
   if(fromScan)beep(false);
   return;
  }
- it.done[n]=new Date().toISOString();save();renderGrid();
- msg.textContent=n+'番　提出済みにしました';msg.className='ok';beep(true);
+ var next=(s==='forgot')?'late':'done';
+ setStatus(it,n,next);save();renderGrid();renderSummaries();renderAgg();
+ msg.textContent=n+'番　'+LABELS[next]+'にしました';msg.className='ok';beep(true);
 }
 
-var stream=null,rafId=null;
-$('startCam').onclick=function(){
+var stream=null,rafId=null,facing='environment',lastScan={n:0,t:0};
+function startCam(){
  if(stream)return;
- navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){
+ navigator.mediaDevices.getUserMedia({video:{facingMode:facing}}).then(function(s){
   stream=s;var v=$('video');v.srcObject=s;v.play();
   $('videoWrap').style.display='block';
   $('scanMsg').textContent='カードをかざしてください';$('scanMsg').className='';
@@ -12612,24 +12796,23 @@ $('startCam').onclick=function(){
   $('scanMsg').textContent='カメラを使えませんでした。番号の手入力でも記録できます。';
   $('scanMsg').className='warn';
  });
-};
-$('stopCam').onclick=function(){
+}
+function stopCam(){
  if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
  if(rafId)cancelAnimationFrame(rafId);
- $('videoWrap').style.display='none';
-};
+ var w=$('videoWrap');if(w)w.style.display='none';
+}
 function scanLoop(){
  var v=$('video'),cv=$('cv');
  if(!stream)return;
- if(v.readyState===v.HAVE_ENOUGH_DATA){
+ if(v.readyState===v.HAVE_ENOUGH_DATA&&v.videoWidth){
   var w=640,h=Math.round(640*v.videoHeight/v.videoWidth)||480;
   cv.width=w;cv.height=h;
   var ctx=cv.getContext('2d');ctx.drawImage(v,0,0,w,h);
   var img=ctx.getImageData(0,0,w,h);
   var code=jsQR(img.data,w,h,{inversionAttempts:'dontInvert'});
   if(code){
-   var n=parsePayload(code.data);
-   var now=Date.now();
+   var n=parsePayload(code.data),now=Date.now();
    if(n!==null&&!(lastScan.n===n&&now-lastScan.t<2500)){
     lastScan={n:n,t:now};record(n,true);
    }
@@ -12637,28 +12820,40 @@ function scanLoop(){
  }
  rafId=requestAnimationFrame(scanLoop);
 }
+$('startCam').onclick=startCam;
+$('stopCam').onclick=stopCam;
+$('flipCam').onclick=function(){
+ facing=(facing==='environment')?'user':'environment';
+ stopCam();startCam();
+};
 $('manualBtn').onclick=function(){
  var n=parseInt($('manualNum').value,10);
  if(!isNaN(n)){record(n,false);$('manualNum').value='';}
 };
-$('itemSel').onchange=function(){state.current=parseInt(this.value,10);save();renderGrid();};
+['scanItemSel','statusItemSel'].forEach(function(id){
+ $(id).onchange=function(){state.current=parseInt(this.value,10);save();renderAll();};
+});
 $('addItem').onclick=function(){
- var name=$('newItem').value.trim();if(!name)return;
- state.items.unshift({id:Date.now(),name:name,date:today(),done:{}});
- state.current=0;$('newItem').value='';save();renderItems();renderGrid();
+ var name=$('newItem').value.trim();if(!name){alert('提出物の名前を入れてください');return;}
+ var date=$('newItemDate').value||today();
+ state.items.unshift({id:Date.now(),name:name,date:date,records:{}});
+ state.current=0;$('newItem').value='';save();renderAll();
+ show('scr-scan');
 };
 $('saveSize').onclick=function(){
  var n=parseInt($('classSize').value,10);
- if(n>=1&&n<=60){state.size=n;save();renderGrid();renderNames();}
+ if(n>=1&&n<=60){state.size=n;save();renderAll();}
 };
 $('saveNames').onclick=function(){
  state.names={};
  document.querySelectorAll('#nameList input').forEach(function(inp){
   var v=inp.value.trim();if(v)state.names[inp.dataset.num]=v;
  });
- save();renderGrid();
+ save();renderAll();
  alert('名前をこの端末に保存しました');
 };
+$('aggFrom').onchange=renderAgg;
+$('aggTo').onchange=renderAgg;
 $('printCards').onclick=function(){
  var area=$('printArea');area.innerHTML='';
  for(var n=1;n<=state.size;n++){
@@ -12669,23 +12864,53 @@ $('printCards').onclick=function(){
  }
  window.print();
 };
+function download(blob,name){
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download=name;a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);},3000);
+}
+function csv(s){return '"'+String(s).replace(/"/g,'""')+'"';}
 $('exportCsv').onclick=function(){
- var lines=['日付,提出物,番号,名前,提出,記録時刻'];
+ var lines=['日付,提出物,番号,名前,状態,記録時刻'];
  state.items.forEach(function(it){
   for(var n=1;n<=state.size;n++){
-   lines.push([it.date,csv(it.name),n,csv(state.names[n]||''),it.done[n]?'提出済み':'未提出',it.done[n]||''].join(','));
+   var r=it.records[n];
+   lines.push([it.date,csv(it.name),n,csv(state.names[n]||''),LABELS[statusOf(it,n)],r?r.t:''].join(','));
   }
  });
- var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'});
- var a=document.createElement('a');a.href=URL.createObjectURL(blob);
- a.download='提出物チェック_'+today()+'.csv';a.click();
- setTimeout(function(){URL.revokeObjectURL(a.href);},3000);
+ download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}),'提出物チェック_'+today()+'.csv');
 };
-function csv(s){return '"'+String(s).replace(/"/g,'""')+'"';}
+$('exportBackup').onclick=function(){
+ var data=JSON.stringify({app:'qr-teishutsu',exportedAt:new Date().toISOString(),state:state},null,2);
+ download(new Blob([data],{type:'application/json'}),'提出物チェック_バックアップ_'+today()+'.json');
+};
+$('importBackupBtn').onclick=function(){$('importBackup').click();};
+$('importBackup').onchange=function(){
+ var f=this.files[0];this.value='';
+ if(!f)return;
+ var reader=new FileReader();
+ reader.onload=function(){
+  try{
+   var parsed=JSON.parse(reader.result);
+   var s=parsed&&parsed.state?parsed.state:parsed;
+   if(!s||!Array.isArray(s.items))throw new Error('形式が違います');
+   var next=normalize(s);
+   if(!confirm('読み込むと、今の記録（提出物 '+state.items.length+' 件）と入れ替わります。読み込む記録は提出物 '+next.items.length+' 件です。よろしいですか？'))return;
+   state=next;save();renderAll();
+   alert('読み込みました（提出物 '+state.items.length+' 件）');
+  }catch(e){
+   alert('読み込めませんでした。バックアップのファイルを選んでください。');
+  }
+ };
+ reader.readAsText(f);
+};
 $('deleteAll').onclick=function(){
- if(confirm('記録をすべて消します。よろしいですか？')){
-  localStorage.removeItem(KEY);state=load();save();renderAll();
-  $('scanMsg').textContent='記録を消しました';$('scanMsg').className='';
+ var count=state.items.length;
+ if(confirm('記録をすべて消します（提出物 '+count+' 件）。よろしいですか？')){
+  localStorage.removeItem(KEY);
+  state=normalize({size:state.size,names:{},items:[{id:Date.now(),name:'宿題',date:today(),records:{}}],current:0});
+  save();renderAll();
+  alert('記録を消しました');
  }
 };
 var readerEl=$('readerInput');
@@ -12703,7 +12928,6 @@ readerEl.addEventListener('keydown',function(e){
  if(e.key==='Enter'){e.preventDefault();handleReaderValue(readerEl.value);readerEl.value='';}
 });
 readerEl.addEventListener('blur',function(){readerEl.value='';});
-// リーダーが欄外に打ってしまった場合の受け止め（高速入力＋Enter）
 var wedgeBuf='',wedgeLast=0;
 document.addEventListener('keydown',function(e){
  var tag=(document.activeElement&&document.activeElement.tagName)||'';
@@ -12714,6 +12938,10 @@ document.addEventListener('keydown',function(e){
  if(e.key==='Enter'){if(wedgeBuf){handleReaderValue(wedgeBuf);wedgeBuf='';}}
  else if(e.key&&e.key.length===1){wedgeBuf+=e.key;}
 });
+$('newItemDate').value=today();
+var d=new Date();
+$('aggFrom').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
+$('aggTo').value=today();
 renderAll();
 </script>
 </body>
