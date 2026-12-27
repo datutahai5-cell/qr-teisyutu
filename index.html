@@ -91,6 +91,18 @@ td:first-child,th:first-child{text-align:left}
 .swatches{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
 .swatch{width:64px;height:64px;border-radius:18px;border:3px solid transparent;padding:0}
 .swatch.on{border-color:#2b1c12}
+
+.matrixWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.matrix{border-collapse:collapse;min-width:100%}
+.matrix th,.matrix td{border:1px solid #cfd8dc;padding:8px 6px;text-align:center;white-space:nowrap;background:#fff}
+.matrix th{background:#5b9bd5;color:#fff;font-size:13px;line-height:1.35;vertical-align:top}
+.matrix th .dl{font-size:11px;font-weight:700;opacity:.9}
+.matrix td.nameCell{text-align:left;font-weight:700;position:sticky;left:0;background:#f7f3ec;z-index:1}
+.matrix td.mark{font-size:20px;font-weight:800;color:#1565c0;cursor:pointer;min-width:58px}
+.matrix td.mark.late{color:#b8860b}
+.matrix td.mark.forgot{color:#c62828}
+.matrix td.mark.absent{color:#777;font-size:15px}
+.matrix td.mark.none{color:#ddd}
 </style>
 </head>
 <body>
@@ -182,6 +194,17 @@ td:first-child,th:first-child{text-align:left}
  <div class="card">
   <div class="grid" id="grid"></div>
   <small class="note" style="margin-top:10px">番号をタップするたびに、未提出 → 提出済み → 忘れ → 欠席 → 遅れて提出 → 未提出、と切り替わります（間違いの直し用）。「忘れ」の子があとでQRを読めば、自動で「遅れて提出」になります。</small>
+ </div>
+</section>
+
+
+<!-- 提出物の状況（一覧表） -->
+<section class="screen" id="scr-paper">
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>提出物の状況</h2></div>
+ <div class="card">
+  <div class="summary" id="paperSummary"></div>
+  <div class="matrixWrap"><table class="matrix" id="paperTable"></table></div>
+  <small class="note" style="margin-top:10px">○＝提出済み、○（遅）＝遅れて提出、×＝忘れ、欠＝欠席、空欄＝まだです。マスをタップすると切り替えられます。</small>
  </div>
 </section>
 
@@ -12917,7 +12940,53 @@ function renderStorage(){
  var kb=bytes/1024;
  $('storageInfo').textContent='いまの記録：提出物 '+state.items.length+' 件・約 '+(kb<1024?Math.max(1,Math.round(kb))+'KB':(kb/1024).toFixed(2)+'MB');
 }
-function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderAgg();renderStorage();}
+
+// ---- 提出物の一覧表 ----
+function renderPaper(){
+ var items=state.items.filter(function(it){return it.cat==='paper';})
+  .slice().sort(function(a,b){
+   var ka=a.deadline||a.date,kb=b.deadline||b.date;
+   return ka<kb?-1:ka>kb?1:0;
+  });
+ var table=$('paperTable');
+ if(!items.length){
+  $('paperSummary').textContent='提出物はまだ登録されていません。設定の「提出物設定」から追加してください。';
+  table.innerHTML='';return;
+ }
+ var open=0;
+ items.forEach(function(it){open+=counts(it).missing.length;});
+ $('paperSummary').textContent='提出物 '+items.length+' 件・まだ出ていない分は合計 '+open+' 件です';
+ var html='<tr><th></th>';
+ items.forEach(function(it){
+  var d=deadlineText(it);
+  html+='<th>'+escapeHtml(it.date.slice(5).replace('-','/'))+'<br>'+escapeHtml(it.name)
+   +(d?'<br><span class="dl">'+escapeHtml(d)+'</span>':'')+'</th>';
+ });
+ html+='</tr>';
+ for(var n=1;n<=state.size;n++){
+  html+='<tr><td class="nameCell">'+n+'　'+escapeHtml(state.names[n]||'')+'</td>';
+  items.forEach(function(it){
+   var st=statusOf(it,n);
+   var mark=st==='done'?'○':st==='late'?'○<span style="font-size:12px">（遅）</span>'
+    :st==='forgot'?'×':st==='absent'?'欠':'・';
+   html+='<td class="mark '+st+'" data-item="'+it.id+'" data-num="'+n+'">'+mark+'</td>';
+  });
+  html+='</tr>';
+ }
+ table.innerHTML=html;
+ table.querySelectorAll('td.mark').forEach(function(td){
+  td.onclick=function(){
+   var it=state.items.find(function(x){return String(x.id)===td.dataset.item;});
+   if(!it)return;
+   var num=parseInt(td.dataset.num,10);
+   var order=['none','done','forgot','absent','late'];
+   setStatus(it,num,order[(order.indexOf(statusOf(it,num))+1)%order.length]);
+   save();renderPaper();renderSummaries();
+  };
+ });
+}
+
+function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderAgg();renderStorage();renderPaper();}
 
 var audioCtx=null;
 function beep(ok){
@@ -13273,7 +13342,7 @@ function openStatus(cat){
  renderAll();show('scr-status');
 }
 $('goHomework').onclick=function(){openStatus('homework');};
-$('goPaper').onclick=function(){openStatus('paper');};
+$('goPaper').onclick=function(){renderPaper();show('scr-paper');};
 var THEMES=[
  ['オレンジ','#f28a1d','#e56f00'],
  ['青','#2f9be8','#1565c0'],
