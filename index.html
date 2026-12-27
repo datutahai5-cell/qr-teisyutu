@@ -65,6 +65,9 @@ td:first-child,th:first-child{text-align:left}
  .pcard{display:inline-block;width:31%;margin:1%;border:1.5px solid #333;border-radius:10px;text-align:center;padding:10px 0;page-break-inside:avoid}
  .pcard .pnum{font-size:30px;font-weight:800}
  .pcard svg{width:130px;height:130px}
+ #printArea.small .pcard{width:23%;margin:.7%;padding:5px 0;border-width:1px}
+ #printArea.small .pcard .pnum{font-size:17px}
+ #printArea.small .pcard svg{width:76px;height:76px}
 }
 @media(max-width:560px){.topHead h1{font-size:30px}.qrMark{width:72px;height:72px;flex-basis:72px}.qrMark i{border-width:8px}.tile{font-size:19px;min-height:104px}.scanBig{font-size:25px}}
 </style>
@@ -91,8 +94,9 @@ td:first-child,th:first-child{text-align:left}
 <section class="screen" id="scr-scan">
  <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>QRコードスキャン</h2></div>
  <div class="card">
-  <label for="scanItemSel">提出物（読む前に選んでください）</label>
+  <label for="scanItemSel">提出物（読み取る直前に選んでください）</label>
   <select id="scanItemSel"></select>
+  <small class="note" style="margin-top:6px">選んだら、そのままクリアファイルのQRをバーコードリーダーで続けて読み取れます。提出物を変えるときだけ、ここを選び直してください。</small>
   <div id="scanMsg">カメラを始めて、カードをかざしてください</div>
   <div id="videoWrap"><video id="video" playsinline muted></video></div>
   <div class="row" style="margin-top:10px">
@@ -160,8 +164,13 @@ td:first-child,th:first-child{text-align:left}
    <input id="classSize" type="number" min="1" max="60" inputmode="numeric">
    <button id="saveSize" class="sub" style="flex:0 0 110px">保存</button>
   </div>
-  <p><button id="printCards" class="blue" style="width:100%">子ども用QRカードを印刷する</button></p>
-  <small class="note">カードには出席番号だけが入ります。名前は入りません。</small>
+  <label for="printSize" style="margin-top:14px">印刷の大きさ</label>
+  <select id="printSize">
+   <option value="small">シール用・小さめ（A4に40人分ほど）</option>
+   <option value="large">大きめカード（A4に12人分ほど）</option>
+  </select>
+  <p><button id="printCards" class="blue" style="width:100%">1〜人数分のQRを印刷する</button></p>
+  <small class="note">QRには出席番号だけが入ります。名前も提出物の種類も入りません。シールにしてクリアファイルに貼れば、毎年そのまま使えます。</small>
  </div>
  <div class="card">
   <label>名前（任意・この端末の中だけに保存）</label>
@@ -12831,7 +12840,10 @@ $('manualBtn').onclick=function(){
  if(!isNaN(n)){record(n,false);$('manualNum').value='';}
 };
 ['scanItemSel','statusItemSel'].forEach(function(id){
- $(id).onchange=function(){state.current=parseInt(this.value,10);save();renderAll();};
+ $(id).onchange=function(){
+  state.current=parseInt(this.value,10);save();renderAll();
+  if(id==='scanItemSel')setTimeout(function(){$('readerInput').focus();},50);
+ };
 });
 $('addItem').onclick=function(){
  var name=$('newItem').value.trim();if(!name){alert('提出物の名前を入れてください');return;}
@@ -12856,6 +12868,7 @@ $('aggFrom').onchange=renderAgg;
 $('aggTo').onchange=renderAgg;
 $('printCards').onclick=function(){
  var area=$('printArea');area.innerHTML='';
+ area.className=($('printSize').value==='small')?'small':'';
  for(var n=1;n<=state.size;n++){
   var qr=qrcode(0,'M');qr.addData(payload(n));qr.make();
   var d=document.createElement('div');d.className='pcard';
@@ -12925,13 +12938,13 @@ function handleReaderValue(v){
  record(n,true);
 }
 readerEl.addEventListener('keydown',function(e){
- if(e.key==='Enter'){e.preventDefault();handleReaderValue(readerEl.value);readerEl.value='';}
+ if(e.key==='Enter'){e.preventDefault();handleReaderValue(readerEl.value);readerEl.value='';readerEl.focus();}
 });
 readerEl.addEventListener('blur',function(){readerEl.value='';});
 var wedgeBuf='',wedgeLast=0;
 document.addEventListener('keydown',function(e){
  var tag=(document.activeElement&&document.activeElement.tagName)||'';
- if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
+ if(tag==='INPUT'||tag==='TEXTAREA')return;
  var now=Date.now();
  if(now-wedgeLast>120)wedgeBuf='';
  wedgeLast=now;
