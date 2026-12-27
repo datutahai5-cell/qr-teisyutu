@@ -24,7 +24,7 @@ main{padding:16px;max-width:900px;margin:0 auto}
 .topHead h1{margin:0;font-size:40px;line-height:1.25;letter-spacing:.02em}
 .topHead p{margin:6px 0 0;color:#5b4a3a;font-size:14px;font-weight:700}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
-.tile{border:0;border-radius:26px;background:linear-gradient(150deg,#f28a1d,#e56f00);color:#fff;min-height:118px;padding:18px 10px;font-size:23px;font-weight:800;line-height:1.35;cursor:pointer;box-shadow:0 8px 20px rgba(120,60,0,.18)}
+.tile{border:0;border-radius:26px;background:linear-gradient(150deg,var(--theme1,#f28a1d),var(--theme2,#e56f00));color:#fff;min-height:118px;padding:18px 10px;font-size:23px;font-weight:800;line-height:1.35;cursor:pointer;box-shadow:0 8px 20px rgba(120,60,0,.18)}
 .tile .ic{display:block;font-size:30px;margin-bottom:6px;font-weight:400}
 .tile.wide{grid-column:1/-1}
 .scanBig{width:100%;border:0;border-radius:28px;background:linear-gradient(150deg,#0b9bbd,#0783a6);color:#fff;font-size:30px;font-weight:800;padding:34px 12px;margin-top:16px;cursor:pointer;box-shadow:0 10px 24px rgba(0,90,120,.25)}
@@ -34,7 +34,7 @@ main{padding:16px;max-width:900px;margin:0 auto}
 .back{border:0;border-radius:999px;background:#fff;width:52px;height:52px;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 label{font-size:14px;font-weight:700;display:block;margin-bottom:6px}
 input,select{font-size:17px;padding:11px;border:1px solid #bbb;border-radius:10px;width:100%;background:#fff}
-button{font-size:16px;font-weight:700;padding:12px 16px;border:0;border-radius:12px;background:#e56f00;color:#fff;cursor:pointer}
+button{font-size:16px;font-weight:700;padding:12px 16px;border:0;border-radius:12px;background:var(--theme2,#e56f00);color:#fff;cursor:pointer}
 button.sub{background:#ece7df;color:#2b1c12}
 button.blue{background:#0783a6}
 button.danger{background:#b3402e}
@@ -83,6 +83,14 @@ td:first-child,th:first-child{text-align:left}
 .lockBox h2{margin:0 0 6px;font-size:22px}
 .lockBox p{color:#5a4a3a;margin:0 0 16px}
 .lockBox input{text-align:center;font-size:24px;letter-spacing:6px}
+
+.topWrap{position:relative}
+.menuBtn{position:absolute;top:22px;right:2px;width:56px;height:56px;border-radius:16px;background:#fff;color:#2b1c12;font-size:28px;box-shadow:0 2px 10px rgba(0,0,0,.14);padding:0}
+.menuList{display:grid;gap:12px;margin-top:8px}
+.menuItem{width:100%;text-align:left;background:#fff;color:#2b1c12;border:1px solid #e2d9cb;border-radius:16px;padding:20px;font-size:20px}
+.swatches{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.swatch{width:64px;height:64px;border-radius:18px;border:3px solid transparent;padding:0}
+.swatch.on{border-color:#2b1c12}
 </style>
 </head>
 <body>
@@ -97,18 +105,35 @@ td:first-child,th:first-child{text-align:left}
 <main>
 <!-- トップ -->
 <section class="screen on" id="scr-home">
+ <div class="topWrap">
+ <button class="menuBtn" data-go="scr-settings" aria-label="設定">☰</button>
  <div class="topHead">
   <div class="qrMark"><i></i><i></i><i></i><i class="dots"></i></div>
   <div><h1>QRコード<br>提出物チェック</h1><p>記録は暗号化して、自分のシートに保存できます。</p></div>
  </div>
+ </div>
  <div class="tiles">
-  <button class="tile" data-go="scr-items"><span class="ic">✎</span>提出物設定</button>
-  <button class="tile" data-go="scr-status"><span class="ic">▥</span>提出状況</button>
+  <button class="tile" id="goHomework"><span class="ic">▥</span>宿題の状況</button>
+  <button class="tile" id="goPaper"><span class="ic">✉</span>提出物の状況</button>
   <button class="tile" data-go="scr-students"><span class="ic">👤</span>生徒追加<br>QRコード作成</button>
   <button class="tile" data-go="scr-agg"><span class="ic">🎓</span>集計・その他評価</button>
   <button class="tile wide" data-go="scr-backup"><span class="ic">☁</span>バックアップ（手動）</button>
  </div>
  <button class="scanBig" data-go="scr-scan">📷 QRコードスキャン</button>
+</section>
+
+
+<!-- 設定 -->
+<section class="screen" id="scr-settings">
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>設定</h2></div>
+ <div class="menuList">
+  <button class="menuItem" data-go="scr-items">✎　提出物設定</button>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <label>アプリのカラー</label>
+  <div class="swatches" id="swatches"></div>
+  <small class="note" style="margin-top:8px">色はこの端末に保存されます。</small>
+ </div>
 </section>
 
 <!-- スキャン -->
@@ -144,7 +169,7 @@ td:first-child,th:first-child{text-align:left}
 
 <!-- 提出状況 -->
 <section class="screen" id="scr-status">
- <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>提出状況</h2></div>
+ <div class="bar"><button class="back" data-go="scr-home">‹</button><h2 id="statusTitle">提出状況</h2></div>
  <div class="card">
   <label for="statusItemSel">提出物</label>
   <select id="statusItemSel"></select>
@@ -162,7 +187,7 @@ td:first-child,th:first-child{text-align:left}
 
 <!-- 提出物設定 -->
 <section class="screen" id="scr-items">
- <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>提出物設定</h2></div>
+ <div class="bar"><button class="back" data-go="scr-settings">‹</button><h2>提出物設定</h2></div>
  <div class="card">
   <label for="newItemCat">種類</label>
   <select id="newItemCat">
@@ -12687,6 +12712,7 @@ var LABELS={done:'提出済み',late:'遅れて提出',forgot:'忘れ',absent:'�
 var CH={done:'d',late:'l',forgot:'f',absent:'a',none:'.'};
 var ST={d:'done',l:'late',f:'forgot',a:'absent'};
 var state=load();
+var statusCat='homework';
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function load(){
  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return normalize(s);}catch(e){}
@@ -12778,7 +12804,8 @@ function missingHtml(it){
 function renderItems(){
  ['scanItemSel','statusItemSel'].forEach(function(id){
   var sel=$(id);sel.innerHTML='';
-  [['homework','宿題'],['paper','提出物']].forEach(function(pair){
+  var pairs=id==='statusItemSel'?[[statusCat,statusCat==='paper'?'提出物':'宿題']]:[['homework','宿題'],['paper','提出物']];
+  pairs.forEach(function(pair){
    var group=document.createElement('optgroup');group.label=pair[1];
    state.items.forEach(function(it,i){
     if(it.cat!==pair[0])return;
@@ -13233,6 +13260,48 @@ $('removePin').onclick=function(){
  });
 };
 showLock();
+
+
+// ---- 状況画面の種類・カラー ----
+function openStatus(cat){
+ statusCat=cat;
+ $('statusTitle').textContent=cat==='paper'?'提出物の状況':'宿題の状況';
+ if(!cur()||cur().cat!==cat){
+  var idx=state.items.findIndex(function(it){return it.cat===cat;});
+  if(idx>=0){state.current=idx;save();}
+ }
+ renderAll();show('scr-status');
+}
+$('goHomework').onclick=function(){openStatus('homework');};
+$('goPaper').onclick=function(){openStatus('paper');};
+var THEMES=[
+ ['オレンジ','#f28a1d','#e56f00'],
+ ['青','#2f9be8','#1565c0'],
+ ['緑','#43b581','#1e7a4f'],
+ ['紫','#9b7ede','#6a3ec9'],
+ ['ピンク','#f27ba7','#d13c78'],
+ ['茶','#b07a45','#7a4a21']
+];
+function applyTheme(i){
+ var t=THEMES[i]||THEMES[0];
+ document.documentElement.style.setProperty('--theme1',t[1]);
+ document.documentElement.style.setProperty('--theme2',t[2]);
+ localStorage.setItem('qr_theme',String(i));
+ document.querySelectorAll('.swatch').forEach(function(el,j){
+  el.classList.toggle('on',j===i);
+ });
+}
+(function(){
+ var wrap=$('swatches');
+ THEMES.forEach(function(t,i){
+  var b=document.createElement('button');
+  b.className='swatch';b.title=t[0];b.setAttribute('aria-label',t[0]);
+  b.style.background='linear-gradient(150deg,'+t[1]+','+t[2]+')';
+  b.onclick=function(){applyTheme(i);};
+  wrap.appendChild(b);
+ });
+ applyTheme(parseInt(localStorage.getItem('qr_theme')||'0',10)||0);
+})();
 
 var readerEl=$('readerInput');
 function handleReaderValue(v){
