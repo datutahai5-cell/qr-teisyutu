@@ -12967,8 +12967,7 @@ function renderPaper(){
   html+='<tr><td class="nameCell">'+n+'　'+escapeHtml(state.names[n]||'')+'</td>';
   items.forEach(function(it){
    var st=statusOf(it,n);
-   var mark=st==='done'?'○':st==='late'?'○<span style="font-size:12px">（遅）</span>'
-    :st==='forgot'?'×':st==='absent'?'欠':'・';
+   var mark=(st==='done'||st==='late')?'○':'';
    html+='<td class="mark '+st+'" data-item="'+it.id+'" data-num="'+n+'">'+mark+'</td>';
   });
   html+='</tr>';
@@ -12979,8 +12978,8 @@ function renderPaper(){
    var it=state.items.find(function(x){return String(x.id)===td.dataset.item;});
    if(!it)return;
    var num=parseInt(td.dataset.num,10);
-   var order=['none','done','forgot','absent','late'];
-   setStatus(it,num,order[(order.indexOf(statusOf(it,num))+1)%order.length]);
+   var now=statusOf(it,num);
+   setStatus(it,num,(now==='done'||now==='late')?'none':'done');
    save();renderPaper();renderSummaries();
   };
  });
