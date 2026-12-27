@@ -152,7 +152,14 @@ td:first-child,th:first-child{text-align:left}
 <section class="screen" id="scr-scan">
  <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>QRコードスキャン</h2></div>
  <div class="card">
-  <label for="scanItemSel">提出物（読み取る直前に選んでください）</label>
+  <label>読み込み先（プリントの種類）</label>
+  <div class="row">
+   <button class="sub" data-print="算数プリント">算数プリント</button>
+   <button class="sub" data-print="国語プリント">国語プリント</button>
+   <button class="sub" id="customPrint">自作プリント</button>
+  </div>
+  <small class="note" style="margin-top:6px">プリントはクリアファイルのシール（番号だけ）を読みます。自学・漢字スキル・計算スキル・連絡帳は、それぞれに貼った専用QRを読むと、自動でその項目にチェックが入ります。</small>
+  <label for="scanItemSel" style="margin-top:14px">読み込み先（読み取る直前に選んでください）</label>
   <select id="scanItemSel"></select>
   <small class="note" style="margin-top:6px">選んだら、そのままクリアファイルのQRをバーコードリーダーで続けて読み取れます。提出物を変えるときだけ、ここを選び直してください。</small>
   <div id="scanMsg">カメラを始めて、カードをかざしてください</div>
@@ -240,13 +247,21 @@ td:first-child,th:first-child{text-align:left}
    <input id="classSize" type="number" min="1" max="60" inputmode="numeric">
    <button id="saveSize" class="sub" style="flex:0 0 110px">保存</button>
   </div>
+  <label for="printKind" style="margin-top:14px">QRの種類</label>
+  <select id="printKind">
+   <option value="">クリアファイル用（番号だけ・使い回し）</option>
+   <option value="JIGAKU">自学に貼る用</option>
+   <option value="KANJI">漢字スキルに貼る用</option>
+   <option value="KEISAN">計算スキルに貼る用</option>
+   <option value="RENRAKU">連絡帳に貼る用</option>
+  </select>
   <label for="printSize" style="margin-top:14px">印刷の大きさ</label>
   <select id="printSize">
    <option value="small">シール用・小さめ（A4に40人分ほど）</option>
    <option value="large">大きめカード（A4に12人分ほど）</option>
   </select>
   <p><button id="printCards" class="blue" style="width:100%">1〜人数分のQRを印刷する</button></p>
-  <small class="note">QRには出席番号だけが入ります。名前も提出物の種類も入りません。シールにしてクリアファイルに貼れば、毎年そのまま使えます。</small>
+  <small class="note">クリアファイル用は出席番号だけです。専用QRには番号と種類（自学など）だけが入り、名前は入りません。</small>
  </div>
  <div class="card">
   <label>名前（任意・この端末の中だけに保存）</label>
@@ -12765,13 +12780,32 @@ function normalize(s){
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(state));scheduleSync();}
 function checkDigit(n){return (n*7+3)%10;}
-function payload(n){return 'TEI-'+String(n).padStart(2,'0')+'-'+checkDigit(n);}
-function parsePayload(t){
- var m=/^TEI-(\d{1,2})-(\d)$/.exec((t||'').trim());
+var KINDS={JIGAKU:'自学',KANJI:'漢字スキル',KEISAN:'計算スキル',RENRAKU:'連絡帳'};
+function payload(n,kind){
+ return 'TEI-'+String(n).padStart(2,'0')+'-'+checkDigit(n)+(kind?'-'+kind:'');
+}
+function parsePayloadFull(t){
+ var m=/^TEI-(\d{1,2})-(\d)(?:-([A-Z]+))?$/.exec((t||'').trim());
  if(!m)return null;
  var n=parseInt(m[1],10);
  if(checkDigit(n)!==parseInt(m[2],10))return null;
- return n;
+ if(m[3]&&!KINDS[m[3]])return null;
+ return {n:n,kind:m[3]||''};
+}
+function parsePayload(t){
+ var r=parsePayloadFull(t);
+ return r?r.n:null;
+}
+function ensureTodayItem(name){
+ var idx=state.items.findIndex(function(it){
+  return it.cat==='homework'&&it.name===name&&it.date===today();
+ });
+ if(idx<0){
+  state.items.unshift({id:Date.now()+Math.random(),name:name,date:today(),cat:'homework',deadline:'',st:''});
+  idx=0;
+ }
+ state.current=idx;
+ return state.items[idx];
 }
 function cur(){return state.items[state.current];}
 function statusOf(it,n){return ST[(it.st||'')[n-1]]||'none';}
@@ -12998,18 +13032,19 @@ function beep(ok){
  }catch(e){}
  if(navigator.vibrate)navigator.vibrate(ok?60:[80,60,80]);
 }
-function record(n,fromScan){
+function record(n,fromScan,kind){
+ if(kind&&KINDS[kind])ensureTodayItem(KINDS[kind]);
  var msg=$('scanMsg');
  if(n<1||n>state.size){msg.textContent=n+'番は範囲外です';msg.className='warn';beep(false);return;}
  var it=cur(),s=statusOf(it,n);
  if(s==='done'||s==='late'){
-  msg.textContent=n+'番はもう提出済みです';msg.className='warn';
+  msg.textContent=n+'番の'+it.name+'はもう提出済みです';msg.className='warn';
   if(fromScan)beep(false);
   return;
  }
  var next=(s==='forgot')?'late':'done';
- setStatus(it,n,next);save();renderGrid();renderSummaries();renderAgg();
- msg.textContent=n+'番　'+LABELS[next]+'にしました';msg.className='ok';beep(true);
+ setStatus(it,n,next);save();renderItems();renderGrid();renderSummaries();renderAgg();
+ msg.textContent=n+'番　'+it.name+'を'+LABELS[next]+'にしました';msg.className='ok';beep(true);
 }
 
 var stream=null,rafId=null,facing='environment',lastScan={n:0,t:0};
@@ -13040,9 +13075,10 @@ function scanLoop(){
   var img=ctx.getImageData(0,0,w,h);
   var code=jsQR(img.data,w,h,{inversionAttempts:'dontInvert'});
   if(code){
-   var n=parsePayload(code.data),now=Date.now();
-   if(n!==null&&!(lastScan.n===n&&now-lastScan.t<2500)){
-    lastScan={n:n,t:now};record(n,true);
+   var parsed=parsePayloadFull(code.data),now=Date.now();
+   var key=parsed?parsed.n+'-'+parsed.kind:'';
+   if(parsed&&!(lastScan.n===key&&now-lastScan.t<2500)){
+    lastScan={n:key,t:now};record(parsed.n,true,parsed.kind);
    }
   }
  }
@@ -13089,10 +13125,12 @@ $('aggCat').onchange=renderAgg;
 $('printCards').onclick=function(){
  var area=$('printArea');area.innerHTML='';
  area.className=($('printSize').value==='small')?'small':'';
+ var kind=$('printKind').value;
  for(var n=1;n<=state.size;n++){
-  var qr=qrcode(0,'M');qr.addData(payload(n));qr.make();
+  var qr=qrcode(0,'M');qr.addData(payload(n,kind));qr.make();
   var d=document.createElement('div');d.className='pcard';
-  d.innerHTML=qr.createSvgTag({cellSize:4,margin:8,scalable:true})+'<div class="pnum">'+n+'番</div>';
+  d.innerHTML=qr.createSvgTag({cellSize:4,margin:8,scalable:true})
+   +'<div class="pnum">'+n+'番'+(kind?'　'+KINDS[kind]:'')+'</div>';
   area.appendChild(d);
  }
  window.print();
@@ -13371,16 +13409,37 @@ function applyTheme(i){
  applyTheme(parseInt(localStorage.getItem('qr_theme')||'0',10)||0);
 })();
 
+
+document.querySelectorAll('[data-print]').forEach(function(b){
+ b.onclick=function(){
+  ensureTodayItem(b.dataset.print);
+  save();renderAll();
+  $('scanMsg').textContent='読み込み先：'+b.dataset.print+'（クリアファイルのQRを続けて読めます）';
+  $('scanMsg').className='ok';
+  setTimeout(function(){$('readerInput').focus();},50);
+ };
+});
+$('customPrint').onclick=function(){
+ var name=prompt('プリントの名前を入れてください（例：理科プリント）');
+ if(!name||!name.trim())return;
+ ensureTodayItem(name.trim());
+ save();renderAll();
+ $('scanMsg').textContent='読み込み先：'+name.trim()+'（クリアファイルのQRを続けて読めます）';
+ $('scanMsg').className='ok';
+ setTimeout(function(){$('readerInput').focus();},50);
+};
+
 var readerEl=$('readerInput');
 function handleReaderValue(v){
  v=(v||'').trim();if(!v)return;
- var n=parsePayload(v);
+ var parsed=parsePayloadFull(v);
+ var n=parsed?parsed.n:null;
  if(n===null&&/^\d{1,2}$/.test(v))n=parseInt(v,10);
  if(n===null){
   $('scanMsg').textContent='読み取れませんでした（'+v+'）';
   $('scanMsg').className='warn';beep(false);return;
  }
- record(n,true);
+ record(n,true,parsed?parsed.kind:'');
 }
 readerEl.addEventListener('keydown',function(e){
  if(e.key==='Enter'){e.preventDefault();handleReaderValue(readerEl.value);readerEl.value='';readerEl.focus();}
