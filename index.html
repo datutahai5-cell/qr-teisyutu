@@ -121,7 +121,8 @@ td:first-child,th:first-child{text-align:left}
  <button class="menuBtn" data-go="scr-settings" aria-label="設定">☰</button>
  <div class="topHead">
   <div class="qrMark"><i></i><i></i><i></i><i class="dots"></i></div>
-  <div><h1>School<br>Reflection</h1><p>QRコード提出物チェック。記録は暗号化して、自分のシートに保存できます。</p></div>
+  <div><h1>School<br>Reflection</h1><p>QRコード提出物チェック。記録は暗号化して、自分のシートに保存できます。</p>
+  <p id="homeYear" style="font-size:19px;font-weight:900;color:#7a3c00;margin-top:10px"></p></div>
  </div>
  </div>
  <div class="tiles">
@@ -156,6 +157,8 @@ td:first-child,th:first-child{text-align:left}
  <div class="card">
   <label for="yearSel">年度</label>
   <select id="yearSel"></select>
+  <label for="gradeInput" style="margin-top:14px">その年度の担当学年</label>
+  <input id="gradeInput" placeholder="例：1年1組・大空学級">
   <small class="note" style="margin-top:6px">記録は日付から自動で年度に分かれます（4月〜翌3月）。学期の期間は年度ごとに保存されます。</small>
  </div>
  <div class="card">
@@ -12879,9 +12882,20 @@ function defaultTerms(sy){
   {from:(sy+1)+'-01-01',to:(sy+1)+'-03-31'}
  ];
 }
-function termsOf(sy){
+function yearInfo(sy){
  var saved=state.schoolYears&&state.schoolYears[sy];
- return (saved&&saved.length===3)?saved:defaultTerms(sy);
+ if(Array.isArray(saved))return {terms:saved,grade:''};
+ return saved||{terms:null,grade:''};
+}
+function termsOf(sy){
+ var info=yearInfo(sy);
+ return (info.terms&&info.terms.length===3)?info.terms:defaultTerms(sy);
+}
+function gradeOf(sy){return yearInfo(sy).grade||'';}
+function renderHomeYear(){
+ var sy=schoolYearOf(today());
+ var grade=gradeOf(sy);
+ $('homeYear').textContent=reiwaLabel(sy)+(grade?'　'+grade:'');
 }
 function fillYearSelect(sel,selected){
  sel.innerHTML='';
@@ -12895,6 +12909,7 @@ function fillYearSelect(sel,selected){
 }
 function fillYearForm(){
  var sy=parseInt($('yearSel').value,10);
+ $('gradeInput').value=gradeOf(sy);
  var terms=termsOf(sy);
  for(var i=1;i<=3;i++){
   $('term'+i+'From').value=terms[i-1].from;
@@ -13086,7 +13101,7 @@ function renderPaper(){
  });
 }
 
-function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderAgg();renderStorage();renderPaper();}
+function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderAgg();renderStorage();renderPaper();renderHomeYear();}
 
 var audioCtx=null;
 function beep(ok){
@@ -13508,9 +13523,9 @@ $('saveYear').onclick=function(){
  for(var i=1;i<=3;i++){
   terms.push({from:$('term'+i+'From').value,to:$('term'+i+'To').value});
  }
- state.schoolYears[sy]=terms;
- save();renderAgg();
- alert(reiwaLabel(parseInt(sy,10))+'の学期を保存しました');
+ state.schoolYears[sy]={terms:terms,grade:$('gradeInput').value.trim()};
+ save();renderAgg();renderHomeYear();
+ alert(reiwaLabel(parseInt(sy,10))+'の設定を保存しました');
 };
 document.querySelectorAll('[data-aggterm]').forEach(function(b){
  b.onclick=function(){
