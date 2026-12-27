@@ -3,7 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="提出物チェック">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACdklEQVR42u3dMVbCQBSGUeFkDRT2rIJF6VLclKuw1oJNaGFhY+ExzJt/Hvf2mMzkYwIIyeH96QF+dTQFiANxIA7EgTgQB+JAHIgDcYA4EAfiQByIA3EgDsSBOBAHiANxIA7EgTgQB9m2si09vnxWDuzj+VC5uZajOxT8kLp44oonsfHojo3nrmDrvUd3bDx3o/eh9+jGxpEwd+P2pPfoxsaRM3cj9qf36LyVZVIcaU+s2+5V79FZORAH4kAciANxIA4Wtk3fg8v5tOfhr2/X5PldenRWDsSBOBAH4kAciANxIA7EgThAHIgDcSAOxIE4EAfiQBzcn/lfMA7/hvA9j87KgTgQB+JAHIgDcSCO8uuOF+9V79FZOZgaR9rT67b703t0FStHzgyO2JPeo6s4rSTM4Lh96D26itccc2dw9NZ7j67iZjzf3KlpudHVxYF3K4gDcSAOEAfiQByIA3EgDsSBOBAH4gBxIA7EgTgQB+JAHIiDhuquJtj7dystVfxupTgLiSxzWplYxvStiyP92OgjMY6co6KPrDjSjoc+ot+tNPbH8v796nj03y9dOTKfphaPuHcriANxIA4QB+JAHNzW/A/BLufTnof3vn+glQNxIA685uBH1yusWzkQB04rS5j1/QwrB+JAHIgDcSAOxIE4EAeIA3EgDsbxj7cJVrne0Pw4fEPYaQWnlbvk+hw4rYA4EAfiYJU4Mj/kcalrKwfxcaQ9TS0bWStHzvFQRuJpJeGoKCP3NcfcY6OMPbayI+ROTcupuFMTTiuIA3GAOBAH4kAciANxIA7EgTgQB+IAcSAOxIE4EAfiQByIA3EgDhAH4mCHLw+Do23Fi95fAAAAAElFTkSuQmCC">
 <title>QRコード提出物チェック（オフライン）</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -204,6 +210,7 @@ td:first-child,th:first-child{text-align:left}
  <div class="card">
   <p style="line-height:1.7;margin-top:0">記録はこの端末の中だけにあります。端末を替えるときや、消えてしまうのが心配なときは、ファイルに書き出して保管してください。ネットへは送りません。</p>
   <p class="summary" id="storageInfo"></p>
+  <p style="line-height:1.7"><b>長く使うときは、Safariの共有ボタンから「ホーム画面に追加」して、そのアイコンから開いてください。</b>Safariのタブのまま長く開かないと、記録が消えることがあります。ホーム画面のアイコンから開く形なら、その心配はありません。なお、Safariで入れた記録はホーム画面版へ自動では移らないので、最初からアイコン版で使ってください。</p>
   <p><button id="exportBackup" class="blue" style="width:100%">記録をファイルに書き出す</button></p>
   <p><button id="importBackupBtn" class="sub" style="width:100%">ファイルから読み込む（今の記録と入れ替え）</button></p>
   <input id="importBackup" type="file" accept=".json,application/json" style="display:none">
@@ -12973,6 +12980,7 @@ $('newItemDate').value=today();
 var d=new Date();
 $('aggFrom').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
 $('aggTo').value=today();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 save();
 renderAll();
 </script>
