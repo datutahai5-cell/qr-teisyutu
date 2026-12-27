@@ -164,10 +164,17 @@ td:first-child,th:first-child{text-align:left}
 <section class="screen" id="scr-items">
  <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>提出物設定</h2></div>
  <div class="card">
-  <label for="newItem">新しい提出物</label>
-  <input id="newItem" placeholder="例：宿題・承諾書・音読カード">
-  <label for="newItemDate" style="margin-top:12px">日付</label>
-  <input id="newItemDate" type="date">
+  <label for="newItemCat">種類</label>
+  <select id="newItemCat">
+   <option value="homework">宿題</option>
+   <option value="paper">提出物（アレルギー調査・懇談会の日程など）</option>
+  </select>
+  <label for="newItem" style="margin-top:12px">名前</label>
+  <input id="newItem" placeholder="例：算数プリント・アレルギー調査・懇談会の日程">
+  <div class="row" style="margin-top:12px">
+   <div><label for="newItemDate">集める日</label><input id="newItemDate" type="date"></div>
+   <div><label for="newItemDeadline">提出期限（任意）</label><input id="newItemDeadline" type="date"></div>
+  </div>
   <button id="addItem" style="width:100%;margin-top:14px">追加する</button>
  </div>
  <div class="card">
@@ -208,6 +215,12 @@ td:first-child,th:first-child{text-align:left}
    <div><label for="aggFrom">いつから</label><input id="aggFrom" type="date"></div>
    <div><label for="aggTo">いつまで</label><input id="aggTo" type="date"></div>
   </div>
+  <label for="aggCat" style="margin-top:12px">種類</label>
+  <select id="aggCat">
+   <option value="all">全部</option>
+   <option value="homework">宿題だけ</option>
+   <option value="paper">提出物だけ</option>
+  </select>
   <small class="note" style="margin-top:8px">提出率は、欠席を除いた回数のうち提出できた割合です。「遅れて提出」も提出に数えます。</small>
  </div>
  <div class="card" style="overflow-x:auto">
@@ -12694,6 +12707,7 @@ function normalize(s){
    st=arr.join('');
   }
   it.st=st.replace(/[^dlfa.]/g,'.');
+  if(it.cat!=='homework'&&it.cat!=='paper')it.cat=(it.name==='宿題')?'homework':'paper';
   delete it.records;delete it.done;
   return it;
  });
@@ -12738,9 +12752,22 @@ function counts(it){
  }
  return c;
 }
+function catLabel(it){return it.cat==='paper'?'提出物':'宿題';}
+function deadlineText(it){
+ if(!it.deadline)return '';
+ var parts=it.deadline.split('-');
+ var t='期日 '+(parseInt(parts[1],10))+'/'+(parseInt(parts[2],10));
+ if(it.deadline<today()&&counts(it).missing.length)t+='（過ぎています）';
+ return t;
+}
+function itemLabel(it){
+ var d=deadlineText(it);
+ return it.date+'　'+it.name+(d?'　'+d:'');
+}
 function summaryText(it){
  var c=counts(it);
- return it.date+'　'+it.name+'：提出 '+(c.done+c.late)+' / '+state.size+' 人（遅れ '+c.late+'・忘れ '+c.forgot+'・欠席 '+c.absent+'）';
+ var d=deadlineText(it);
+ return '【'+catLabel(it)+'】'+it.date+'　'+it.name+(d?'　'+d:'')+'：提出 '+(c.done+c.late)+' / '+state.size+' 人（遅れ '+c.late+'・忘れ '+c.forgot+'・欠席 '+c.absent+'）';
 }
 function missingHtml(it){
  var c=counts(it);
@@ -12751,28 +12778,58 @@ function missingHtml(it){
 function renderItems(){
  ['scanItemSel','statusItemSel'].forEach(function(id){
   var sel=$(id);sel.innerHTML='';
-  state.items.forEach(function(it,i){
-   var o=document.createElement('option');o.value=i;
-   o.textContent=it.date+'　'+it.name;sel.appendChild(o);
+  [['homework','宿題'],['paper','提出物']].forEach(function(pair){
+   var group=document.createElement('optgroup');group.label=pair[1];
+   state.items.forEach(function(it,i){
+    if(it.cat!==pair[0])return;
+    var o=document.createElement('option');o.value=i;
+    o.textContent=itemLabel(it);group.appendChild(o);
+   });
+   if(group.children.length)sel.appendChild(group);
   });
   sel.value=state.current;
  });
  var list=$('itemList');list.innerHTML='';
- state.items.forEach(function(it,i){
-  var r=document.createElement('div');r.className='itemRow';
-  var g=document.createElement('div');g.className='grow';
-  g.textContent=(i===state.current?'● ':'')+it.date+'　'+it.name;
-  g.onclick=function(){state.current=i;save();renderAll();};
-  var del=document.createElement('button');del.className='sub';del.textContent='消す';
-  del.onclick=function(){
-   if(state.items.length<=1){alert('提出物が1つだけのときは消せません');return;}
-   if(confirm('「'+it.name+'」の記録を消します。よろしいですか？')){
-    state.items.splice(i,1);
-    if(state.current>=state.items.length)state.current=state.items.length-1;
-    save();renderAll();
-   }
-  };
-  r.appendChild(g);r.appendChild(del);list.appendChild(r);
+ [['homework','宿題'],['paper','提出物']].forEach(function(pair){
+  var head=document.createElement('div');
+  head.style.cssText='font-weight:700;margin:14px 0 4px;color:#7a3c00';
+  head.textContent=pair[1];
+  list.appendChild(head);
+  var any=false;
+  state.items.forEach(function(it,i){
+   if(it.cat!==pair[0])return;
+   any=true;
+   var r=document.createElement('div');r.className='itemRow';
+   var g=document.createElement('div');g.className='grow';
+   g.textContent=(i===state.current?'● ':'')+itemLabel(it);
+   if(it.deadline&&it.deadline<today()&&counts(it).missing.length)g.style.color='#c62828';
+   g.onclick=function(){state.current=i;save();renderAll();};
+   var cat=document.createElement('button');cat.className='sub';
+   cat.textContent=it.cat==='paper'?'宿題へ':'提出物へ';
+   cat.onclick=function(){it.cat=it.cat==='paper'?'homework':'paper';save();renderAll();};
+   var dl=document.createElement('button');dl.className='sub';dl.textContent='期日';
+   dl.onclick=function(){
+    var v=prompt('提出期限を入れてください（例：2027-04-15。空にすると消えます）',it.deadline||'');
+    if(v===null)return;
+    it.deadline=v.trim();save();renderAll();
+   };
+   var del=document.createElement('button');del.className='sub';del.textContent='消す';
+   del.onclick=function(){
+    if(state.items.length<=1){alert('提出物が1つだけのときは消せません');return;}
+    if(confirm('「'+it.name+'」の記録を消します。よろしいですか？')){
+     state.items.splice(i,1);
+     if(state.current>=state.items.length)state.current=state.items.length-1;
+     save();renderAll();
+    }
+   };
+   r.appendChild(g);r.appendChild(cat);r.appendChild(dl);r.appendChild(del);list.appendChild(r);
+  });
+  if(!any){
+   var empty=document.createElement('div');
+   empty.style.cssText='color:#8a7a68;padding:4px 2px';
+   empty.textContent='まだありません';
+   list.appendChild(empty);
+  }
  });
 }
 function renderGrid(){
@@ -12811,8 +12868,9 @@ function renderNames(){
 }
 function renderAgg(){
  var from=$('aggFrom').value,to=$('aggTo').value;
+ var cat=$('aggCat')?$('aggCat').value:'all';
  var items=state.items.filter(function(it){
-  return (!from||it.date>=from)&&(!to||it.date<=to);
+  return (!from||it.date>=from)&&(!to||it.date<=to)&&(cat==='all'||it.cat===cat);
  });
  $('aggSummary').textContent='対象の提出物：'+items.length+' 件';
  var body=$('aggBody');body.innerHTML='';
@@ -12914,8 +12972,8 @@ $('manualBtn').onclick=function(){
 $('addItem').onclick=function(){
  var name=$('newItem').value.trim();if(!name){alert('提出物の名前を入れてください');return;}
  var date=$('newItemDate').value||today();
- state.items.unshift({id:Date.now(),name:name,date:date,st:''});
- state.current=0;$('newItem').value='';save();renderAll();
+ state.items.unshift({id:Date.now(),name:name,date:date,cat:$('newItemCat').value,deadline:$('newItemDeadline').value||'',st:''});
+ state.current=0;$('newItem').value='';$('newItemDeadline').value='';save();renderAll();
  show('scr-scan');
 };
 $('saveSize').onclick=function(){
@@ -12932,6 +12990,7 @@ $('saveNames').onclick=function(){
 };
 $('aggFrom').onchange=renderAgg;
 $('aggTo').onchange=renderAgg;
+$('aggCat').onchange=renderAgg;
 $('printCards').onclick=function(){
  var area=$('printArea');area.innerHTML='';
  area.className=($('printSize').value==='small')?'small':'';
