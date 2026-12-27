@@ -140,11 +140,32 @@ td:first-child,th:first-child{text-align:left}
  <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>設定</h2></div>
  <div class="menuList">
   <button class="menuItem" data-go="scr-items">✎　提出物設定</button>
+  <button class="menuItem" data-go="scr-year">🗓　年度・学期設定</button>
  </div>
  <div class="card" style="margin-top:14px">
   <label>アプリのカラー</label>
   <div class="swatches" id="swatches"></div>
   <small class="note" style="margin-top:8px">色はこの端末に保存されます。</small>
+ </div>
+</section>
+
+
+<!-- 年度・学期設定 -->
+<section class="screen" id="scr-year">
+ <div class="bar"><button class="back" data-go="scr-settings">‹</button><h2>年度・学期設定</h2></div>
+ <div class="card">
+  <label for="yearSel">年度</label>
+  <select id="yearSel"></select>
+  <small class="note" style="margin-top:6px">記録は日付から自動で年度に分かれます（4月〜翌3月）。学期の期間は年度ごとに保存されます。</small>
+ </div>
+ <div class="card">
+  <label>1学期</label>
+  <div class="row"><input id="term1From" type="date"><input id="term1To" type="date"></div>
+  <label style="margin-top:14px">2学期</label>
+  <div class="row"><input id="term2From" type="date"><input id="term2To" type="date"></div>
+  <label style="margin-top:14px">3学期</label>
+  <div class="row"><input id="term3From" type="date"><input id="term3To" type="date"></div>
+  <button id="saveYear" style="width:100%;margin-top:16px">保存する</button>
  </div>
 </section>
 
@@ -274,7 +295,15 @@ td:first-child,th:first-child{text-align:left}
 <section class="screen" id="scr-agg">
  <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>集計・その他評価</h2></div>
  <div class="card">
-  <div class="row">
+  <label for="aggYear">年度</label>
+  <select id="aggYear"></select>
+  <div class="row" style="margin-top:10px">
+   <button class="sub" data-aggterm="all">通年</button>
+   <button class="sub" data-aggterm="1">1学期</button>
+   <button class="sub" data-aggterm="2">2学期</button>
+   <button class="sub" data-aggterm="3">3学期</button>
+  </div>
+  <div class="row" style="margin-top:12px">
    <div><label for="aggFrom">いつから</label><input id="aggFrom" type="date"></div>
    <div><label for="aggTo">いつまで</label><input id="aggTo" type="date"></div>
   </div>
@@ -12759,6 +12788,7 @@ function load(){
 function normalize(s){
  s.size=Math.min(60,Math.max(1,parseInt(s.size,10)||40));
  s.names=s.names||{};
+ s.schoolYears=s.schoolYears||{};
  s.items=(s.items&&s.items.length?s.items:[{id:Date.now(),name:'宿題',date:today(),st:''}]).map(function(it){
   // 記録は1人1文字（d=提出 l=遅れ f=忘れ a=欠席 .=未提出）で軽く持つ
   var st=typeof it.st==='string'?it.st:'';
@@ -12835,6 +12865,43 @@ function counts(it){
  }
  return c;
 }
+
+function schoolYearOf(dateStr){
+ var parts=(dateStr||today()).split('-');
+ var y=parseInt(parts[0],10),m=parseInt(parts[1],10);
+ return m>=4?y:y-1;
+}
+function reiwaLabel(sy){return '令和'+(sy-2018)+'年度';}
+function defaultTerms(sy){
+ return [
+  {from:sy+'-04-01',to:sy+'-07-31'},
+  {from:sy+'-09-01',to:sy+'-12-31'},
+  {from:(sy+1)+'-01-01',to:(sy+1)+'-03-31'}
+ ];
+}
+function termsOf(sy){
+ var saved=state.schoolYears&&state.schoolYears[sy];
+ return (saved&&saved.length===3)?saved:defaultTerms(sy);
+}
+function fillYearSelect(sel,selected){
+ sel.innerHTML='';
+ var now=schoolYearOf(today());
+ for(var sy=now-3;sy<=now+3;sy++){
+  var o=document.createElement('option');
+  o.value=sy;o.textContent=reiwaLabel(sy)+'（'+sy+'年4月〜'+(sy+1)+'年3月）';
+  sel.appendChild(o);
+ }
+ sel.value=selected||now;
+}
+function fillYearForm(){
+ var sy=parseInt($('yearSel').value,10);
+ var terms=termsOf(sy);
+ for(var i=1;i<=3;i++){
+  $('term'+i+'From').value=terms[i-1].from;
+  $('term'+i+'To').value=terms[i-1].to;
+ }
+}
+
 function catLabel(it){return it.cat==='paper'?'提出物':'宿題';}
 function deadlineText(it){
  if(!it.deadline)return '';
@@ -12850,7 +12917,7 @@ function itemLabel(it){
 function summaryText(it){
  var c=counts(it);
  var d=deadlineText(it);
- return '【'+catLabel(it)+'】'+it.date+'　'+it.name+(d?'　'+d:'')+'：提出 '+(c.done+c.late)+' / '+state.size+' 人（遅れ '+c.late+'・忘れ '+c.forgot+'・欠席 '+c.absent+'）';
+ return reiwaLabel(schoolYearOf(it.date))+'　【'+catLabel(it)+'】'+it.date+'　'+it.name+(d?'　'+d:'')+'：提出 '+(c.done+c.late)+' / '+state.size+' 人（遅れ '+c.late+'・忘れ '+c.forgot+'・欠席 '+c.absent+'）';
 }
 function missingHtml(it){
  var c=counts(it);
@@ -13213,7 +13280,7 @@ function deriveKey(pass,salt){
  });
 }
 function encryptState(){
- var plain=JSON.stringify({size:state.size,items:state.items});
+ var plain=JSON.stringify({size:state.size,items:state.items,schoolYears:state.schoolYears});
  var salt=crypto.getRandomValues(new Uint8Array(16));
  var iv=crypto.getRandomValues(new Uint8Array(12));
  return deriveKey(syncCfg.pass,salt).then(function(key){
@@ -13268,7 +13335,7 @@ function pullSync(){
   }
   return decryptState(res.data).then(function(remote){
    var names=state.names;
-   state=normalize({size:remote.size,names:names,items:remote.items,current:0});
+   state=normalize({size:remote.size,names:names,items:remote.items,schoolYears:remote.schoolYears||{},current:0});
    localStorage.setItem(KEY,JSON.stringify(state));
    syncCfg.version=res.version;syncCfg.dirty=false;saveSyncCfg();
    syncBusy=false;renderAll();
@@ -13427,6 +13494,44 @@ $('customPrint').onclick=function(){
  $('scanMsg').textContent='読み込み先：'+name.trim()+'（クリアファイルのQRを続けて読めます）';
  $('scanMsg').className='ok';
  setTimeout(function(){$('readerInput').focus();},50);
+};
+
+
+// ---- 年度・学期 ----
+fillYearSelect($('yearSel'));
+fillYearSelect($('aggYear'));
+fillYearForm();
+$('yearSel').onchange=fillYearForm;
+$('saveYear').onclick=function(){
+ var sy=$('yearSel').value;
+ var terms=[];
+ for(var i=1;i<=3;i++){
+  terms.push({from:$('term'+i+'From').value,to:$('term'+i+'To').value});
+ }
+ state.schoolYears[sy]=terms;
+ save();renderAgg();
+ alert(reiwaLabel(parseInt(sy,10))+'の学期を保存しました');
+};
+document.querySelectorAll('[data-aggterm]').forEach(function(b){
+ b.onclick=function(){
+  var sy=parseInt($('aggYear').value,10);
+  var t=b.dataset.aggterm;
+  if(t==='all'){
+   $('aggFrom').value=sy+'-04-01';
+   $('aggTo').value=(sy+1)+'-03-31';
+  }else{
+   var term=termsOf(sy)[parseInt(t,10)-1];
+   $('aggFrom').value=term.from;
+   $('aggTo').value=term.to;
+  }
+  renderAgg();
+ };
+});
+$('aggYear').onchange=function(){
+ var sy=parseInt(this.value,10);
+ $('aggFrom').value=sy+'-04-01';
+ $('aggTo').value=(sy+1)+'-03-31';
+ renderAgg();
 };
 
 var readerEl=$('readerInput');
