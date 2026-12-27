@@ -203,6 +203,7 @@ td:first-child,th:first-child{text-align:left}
  <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>バックアップ（手動）</h2></div>
  <div class="card">
   <p style="line-height:1.7;margin-top:0">記録はこの端末の中だけにあります。端末を替えるときや、消えてしまうのが心配なときは、ファイルに書き出して保管してください。ネットへは送りません。</p>
+  <p class="summary" id="storageInfo"></p>
   <p><button id="exportBackup" class="blue" style="width:100%">記録をファイルに書き出す</button></p>
   <p><button id="importBackupBtn" class="sub" style="width:100%">ファイルから読み込む（今の記録と入れ替え）</button></p>
   <input id="importBackup" type="file" accept=".json,application/json" style="display:none">
@@ -12623,6 +12624,8 @@ var qrcode = function() {
 'use strict';
 var KEY='qr_teishutsu_v1';
 var LABELS={done:'提出済み',late:'遅れて提出',forgot:'忘れ',absent:'欠席',none:'未提出'};
+var CH={done:'d',late:'l',forgot:'f',absent:'a',none:'.'};
+var ST={d:'done',l:'late',f:'forgot',a:'absent'};
 var state=load();
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function load(){
@@ -12632,10 +12635,19 @@ function load(){
 function normalize(s){
  s.size=Math.min(60,Math.max(1,parseInt(s.size,10)||40));
  s.names=s.names||{};
- s.items=(s.items&&s.items.length?s.items:[{id:Date.now(),name:'宿題',date:today(),done:{}}]).map(function(it){
-  it.records=it.records||{};
-  if(it.done){Object.keys(it.done).forEach(function(n){if(!it.records[n])it.records[n]={s:'done',t:it.done[n]};});}
-  delete it.done;
+ s.items=(s.items&&s.items.length?s.items:[{id:Date.now(),name:'宿題',date:today(),st:''}]).map(function(it){
+  // 記録は1人1文字（d=提出 l=遅れ f=忘れ a=欠席 .=未提出）で軽く持つ
+  var st=typeof it.st==='string'?it.st:'';
+  if(it.records||it.done){
+   var arr=st.split('');
+   if(it.done)Object.keys(it.done).forEach(function(n){arr[n-1]='d';});
+   if(it.records)Object.keys(it.records).forEach(function(n){
+    var r=it.records[n];arr[n-1]=CH[r&&r.s]||'d';
+   });
+   st=arr.join('');
+  }
+  it.st=st.replace(/[^dlfa.]/g,'.');
+  delete it.records;delete it.done;
   return it;
  });
  s.current=Math.min(s.items.length-1,Math.max(0,parseInt(s.current,10)||0));
@@ -12652,10 +12664,12 @@ function parsePayload(t){
  return n;
 }
 function cur(){return state.items[state.current];}
-function statusOf(it,n){var r=it.records[n];return r?r.s:'none';}
+function statusOf(it,n){return ST[(it.st||'')[n-1]]||'none';}
 function setStatus(it,n,s){
- if(s==='none')delete it.records[n];
- else it.records[n]={s:s,t:new Date().toISOString()};
+ var arr=(it.st||'').split('');
+ while(arr.length<n)arr.push('.');
+ arr[n-1]=CH[s]||'.';
+ it.st=arr.join('');
 }
 var $=function(id){return document.getElementById(id);};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -12766,7 +12780,12 @@ function renderAgg(){
   body.appendChild(tr);
  }
 }
-function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderAgg();}
+function renderStorage(){
+ var bytes=new Blob([JSON.stringify(state)]).size;
+ var kb=bytes/1024;
+ $('storageInfo').textContent='いまの記録：提出物 '+state.items.length+' 件・約 '+(kb<1024?Math.max(1,Math.round(kb))+'KB':(kb/1024).toFixed(2)+'MB');
+}
+function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderAgg();renderStorage();}
 
 var audioCtx=null;
 function beep(ok){
@@ -12848,7 +12867,7 @@ $('manualBtn').onclick=function(){
 $('addItem').onclick=function(){
  var name=$('newItem').value.trim();if(!name){alert('提出物の名前を入れてください');return;}
  var date=$('newItemDate').value||today();
- state.items.unshift({id:Date.now(),name:name,date:date,records:{}});
+ state.items.unshift({id:Date.now(),name:name,date:date,st:''});
  state.current=0;$('newItem').value='';save();renderAll();
  show('scr-scan');
 };
@@ -12884,11 +12903,10 @@ function download(blob,name){
 }
 function csv(s){return '"'+String(s).replace(/"/g,'""')+'"';}
 $('exportCsv').onclick=function(){
- var lines=['日付,提出物,番号,名前,状態,記録時刻'];
+ var lines=['日付,提出物,番号,名前,状態'];
  state.items.forEach(function(it){
   for(var n=1;n<=state.size;n++){
-   var r=it.records[n];
-   lines.push([it.date,csv(it.name),n,csv(state.names[n]||''),LABELS[statusOf(it,n)],r?r.t:''].join(','));
+   lines.push([it.date,csv(it.name),n,csv(state.names[n]||''),LABELS[statusOf(it,n)]].join(','));
   }
  });
  download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}),'提出物チェック_'+today()+'.csv');
@@ -12921,7 +12939,7 @@ $('deleteAll').onclick=function(){
  var count=state.items.length;
  if(confirm('記録をすべて消します（提出物 '+count+' 件）。よろしいですか？')){
   localStorage.removeItem(KEY);
-  state=normalize({size:state.size,names:{},items:[{id:Date.now(),name:'宿題',date:today(),records:{}}],current:0});
+  state=normalize({size:state.size,names:{},items:[{id:Date.now(),name:'宿題',date:today(),st:''}],current:0});
   save();renderAll();
   alert('記録を消しました');
  }
@@ -12955,6 +12973,7 @@ $('newItemDate').value=today();
 var d=new Date();
 $('aggFrom').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
 $('aggTo').value=today();
+save();
 renderAll();
 </script>
 </body>
