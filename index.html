@@ -76,9 +76,24 @@ td:first-child,th:first-child{text-align:left}
  #printArea.small .pcard svg{width:76px;height:76px}
 }
 @media(max-width:560px){.topHead h1{font-size:30px}.qrMark{width:72px;height:72px;flex-basis:72px}.qrMark i{border-width:8px}.tile{font-size:19px;min-height:104px}.scanBig{font-size:25px}}
+
+#lockOverlay{position:fixed;inset:0;background:#1e3a4a;z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+#lockOverlay.open{display:flex}
+.lockBox{background:#fff;border-radius:18px;padding:28px;max-width:380px;width:100%;text-align:center}
+.lockBox h2{margin:0 0 6px;font-size:22px}
+.lockBox p{color:#5a4a3a;margin:0 0 16px}
+.lockBox input{text-align:center;font-size:24px;letter-spacing:6px}
 </style>
 </head>
 <body>
+
+<div id="lockOverlay"><div class="lockBox">
+ <h2>画面ロック</h2>
+ <p>暗証番号を入れてください</p>
+ <input id="lockPin" type="password" inputmode="numeric" autocomplete="off" placeholder="暗証番号">
+ <p style="margin-top:14px"><button id="unlockBtn" class="blue" style="width:100%">開く</button></p>
+ <p class="summary" id="lockMsg"></p>
+</div></div>
 <main>
 <!-- トップ -->
 <section class="screen on" id="scr-home">
@@ -225,6 +240,17 @@ td:first-child,th:first-child{text-align:left}
    <button id="pullNow" class="sub">シートから読み込む</button>
   </div>
   <p class="summary" id="syncStatus"></p>
+
+  <label for="newPin">画面ロック（この端末だけ）</label>
+  <div class="row">
+   <input id="newPin" type="password" inputmode="numeric" placeholder="新しい暗証番号（6けた以上）" autocomplete="off">
+   <button id="setPin" class="sub" style="flex:0 0 130px">設定する</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+   <button id="lockNow" class="sub">今すぐロック</button>
+   <button id="removePin" class="sub">ロックを外す</button>
+  </div>
+  <small class="note" style="margin-top:6px">アプリを開くときに暗証番号を求めます。忘れた場合は、サイトのデータを消してシートから読み込み直す形になります。</small>
   <p><button id="exportBackup" class="blue" style="width:100%">記録をファイルに書き出す</button></p>
   <p><button id="importBackupBtn" class="sub" style="width:100%">ファイルから読み込む（今の記録と入れ替え）</button></p>
   <input id="importBackup" type="file" accept=".json,application/json" style="display:none">
@@ -13089,6 +13115,65 @@ $('syncNow').onclick=function(){pushSync(false);};
 $('pullNow').onclick=function(){
  if(confirm('シートの記録で、この端末の記録を入れ替えます。よろしいですか？'))pullSync();
 };
+
+
+// ---- 画面ロック ----
+var PIN_KEY='qr_pin_v1';
+function pinHash(pin,salt){
+ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin)).then(function(buf){
+  return b64(buf);
+ });
+}
+function storedPin(){
+ try{return JSON.parse(localStorage.getItem(PIN_KEY));}catch(e){return null;}
+}
+function showLock(){
+ if(!storedPin())return;
+ if(sessionStorage.getItem('qr_unlocked')==='1')return;
+ $('lockOverlay').classList.add('open');
+ setTimeout(function(){$('lockPin').focus();},50);
+}
+function tryUnlock(){
+ var rec=storedPin();if(!rec)return;
+ pinHash($('lockPin').value,rec.salt).then(function(h){
+  if(h===rec.hash){
+   sessionStorage.setItem('qr_unlocked','1');
+   $('lockOverlay').classList.remove('open');
+   $('lockPin').value='';$('lockMsg').textContent='';
+  }else{
+   $('lockMsg').textContent='暗証番号が違います';
+   $('lockPin').value='';
+  }
+ });
+}
+$('unlockBtn').onclick=tryUnlock;
+$('lockPin').addEventListener('keydown',function(e){if(e.key==='Enter')tryUnlock();});
+$('setPin').onclick=function(){
+ var pin=$('newPin').value.trim();
+ if(pin.length<6){alert('暗証番号は6けた以上にしてください');return;}
+ var salt=b64(crypto.getRandomValues(new Uint8Array(12)));
+ pinHash(pin,salt).then(function(h){
+  localStorage.setItem(PIN_KEY,JSON.stringify({salt:salt,hash:h}));
+  sessionStorage.setItem('qr_unlocked','1');
+  $('newPin').value='';
+  alert('画面ロックを設定しました。次にアプリを開くときから暗証番号が必要です。');
+ });
+};
+$('lockNow').onclick=function(){
+ if(!storedPin()){alert('まだ画面ロックが設定されていません');return;}
+ sessionStorage.removeItem('qr_unlocked');showLock();
+};
+$('removePin').onclick=function(){
+ if(!storedPin()){alert('画面ロックは設定されていません');return;}
+ var pin=prompt('今の暗証番号を入れてください');
+ if(pin===null)return;
+ var rec=storedPin();
+ pinHash(pin,rec.salt).then(function(h){
+  if(h===rec.hash){localStorage.removeItem(PIN_KEY);alert('画面ロックを外しました');}
+  else alert('暗証番号が違います');
+ });
+};
+showLock();
 
 var readerEl=$('readerInput');
 function handleReaderValue(v){
