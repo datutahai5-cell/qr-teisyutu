@@ -1,1 +1,16 @@
-{"name": "QRコード提出物チェック", "short_name": "提出物チェック", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f4f1ea", "theme_color": "#e56f00", "icons": [{"src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACdklEQVR42u3dMVbCQBSGUeFkDRT2rIJF6VLclKuw1oJNaGFhY+ExzJt/Hvf2mMzkYwIIyeH96QF+dTQFiANxIA7EgTgQB+JAHIgDcYA4EAfiQByIA3EgDsSBOBAHiANxIA7EgTgQB9m2si09vnxWDuzj+VC5uZajOxT8kLp44oonsfHojo3nrmDrvUd3bDx3o/eh9+jGxpEwd+P2pPfoxsaRM3cj9qf36LyVZVIcaU+s2+5V79FZORAH4kAciANxIA4Wtk3fg8v5tOfhr2/X5PldenRWDsSBOBAH4kAciANxIA7EgThAHIgDcSAOxIE4EAfiQBzcn/lfMA7/hvA9j87KgTgQB+JAHIgDcSCO8uuOF+9V79FZOZgaR9rT67b703t0FStHzgyO2JPeo6s4rSTM4Lh96D26itccc2dw9NZ7j67iZjzf3KlpudHVxYF3K4gDcSAOEAfiQByIA3EgDsSBOBAH4gBxIA7EgTgQB+JAHIiDhuquJtj7dystVfxupTgLiSxzWplYxvStiyP92OgjMY6co6KPrDjSjoc+ot+tNPbH8v796nj03y9dOTKfphaPuHcriANxIA4QB+JAHNzW/A/BLufTnof3vn+glQNxIA685uBH1yusWzkQB04rS5j1/QwrB+JAHIgDcSAOxIE4EAeIA3EgDsbxj7cJVrne0Pw4fEPYaQWnlbvk+hw4rYA4EAfiYJU4Mj/kcalrKwfxcaQ9TS0bWStHzvFQRuJpJeGoKCP3NcfcY6OMPbayI+ROTcupuFMTTiuIA3GAOBAH4kAciANxIA7EgTgQB+IAcSAOxIE4EAfiQByIA3EgDhAH4mCHLw+Do23Fi95fAAAAAElFTkSuQmCC", "sizes": "180x180", "type": "image/png"}]}
+{
+  "name": "School Reflection",
+  "short_name": "School Reflection",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#e56f00",
+  "icons": [
+    {
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACdklEQVR42u3dMVbCQBSGUeFkDRT2rIJF6VLclKuw1oJNaGFhY+ExzJt/Hvf2mMzkYwIIyeH96QF+dTQFiANxIA7EgTgQB+JAHIgDcYA4EAfiQByIA3EgDsSBOBAHiANxIA7EgTgQB9m2si09vnxWDuzj+VC5uZajOxT8kLp44oonsfHojo3nrmDrvUd3bDx3o/eh9+jGxpEwd+P2pPfoxsaRM3cj9qf36LyVZVIcaU+s2+5V79FZORAH4kAciANxIA4Wtk3fg8v5tOfhr2/X5PldenRWDsSBOBAH4kAciANxIA7EgThAHIgDcSAOxIE4EAfiQBzcn/lfMA7/hvA9j87KgTgQB+JAHIgDcSCO8uuOF+9V79FZOZgaR9rT67b703t0FStHzgyO2JPeo6s4rSTM4Lh96D26itccc2dw9NZ7j67iZjzf3KlpudHVxYF3K4gDcSAOEAfiQByIA3EgDsSBOBAH4gBxIA7EgTgQB+JAHIiDhuquJtj7dystVfxupTgLiSxzWplYxvStiyP92OgjMY6co6KPrDjSjoc+ot+tNPbH8v796nj03y9dOTKfphaPuHcriANxIA4QB+JAHNzW/A/BLufTnof3vn+glQNxIA685uBH1yusWzkQB04rS5j1/QwrB+JAHIgDcSAOxIE4EAeIA3EgDsbxj7cJVrne0Pw4fEPYaQWnlbvk+hw4rYA4EAfiYJU4Mj/kcalrKwfxcaQ9TS0bWStHzvFQRuJpJeGoKCP3NcfcY6OMPbayI+ROTcupuFMTTiuIA3GAOBAH4kAciANxIA7EgTgQB+IAcSAOxIE4EAfiQByIA3EgDhAH4mCHLw+Do23Fi95fAAAAAElFTkSuQmCC",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
