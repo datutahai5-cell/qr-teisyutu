@@ -33,7 +33,9 @@ main{padding:16px;max-width:900px;margin:0 auto}
 .card{background:rgba(255,255,255,.94);border:1px solid #ddd;border-radius:16px;padding:16px;margin-bottom:14px}
 .bar{display:flex;align-items:center;gap:12px;margin:6px 0 16px}
 .bar h2{margin:0;font-size:26px}
-.back{border:0;border-radius:999px;background:#fff;width:52px;height:52px;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.back{border:0;border-radius:999px;background:#fff;color:#2b1c12;width:52px;height:52px;font-size:24px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.destBtns{display:flex;flex-wrap:wrap;gap:10px}.destBtn{flex:1 1 150px;padding:18px 10px;font-size:19px;background:#ece7df;color:#2b1c12}.destBtn.on{background:#1e7a4f;color:#fff}
+.scanTools{display:flex;gap:10px;margin-top:10px}.scanTools>*{flex:1}.scanTools .small{flex:0 0 96px}
 label{font-size:14px;font-weight:700;display:block;margin-bottom:6px}
 input,select{font-size:17px;padding:11px;border:1px solid #bbb;border-radius:10px;width:100%;background:#fff}
 button{font-size:16px;font-weight:700;padding:12px 16px;border:0;border-radius:12px;background:var(--theme2,#e56f00);color:#fff;cursor:pointer}
@@ -43,7 +45,7 @@ button.danger{background:#b3402e}
 .row{display:flex;gap:10px}.row>*{flex:1}
 #videoWrap{display:none;background:#000;border-radius:14px;overflow:hidden}
 #video{width:100%;display:block}
-#scanMsg{font-size:24px;font-weight:800;text-align:center;padding:12px;min-height:58px}
+#scanMsg{font-size:22px;font-weight:800;text-align:center;padding:14px 8px 4px;min-height:52px}
 #scanMsg.ok{color:#1e7a3c}#scanMsg.warn{color:#b3402e}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
 .cell{border:2px solid #ccc;border-radius:12px;padding:10px 4px;text-align:center;background:#fff;cursor:pointer}
@@ -198,37 +200,23 @@ td:first-child,th:first-child{text-align:left}
 <section class="screen" id="scr-scan">
  <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>QRコードスキャン</h2></div>
  <div class="card">
-  <label>読み込み先（プリントの種類）</label>
-  <div class="row">
-   <button class="sub" data-print="算数プリント">算数プリント</button>
-   <button class="sub" data-print="国語プリント">国語プリント</button>
-   <button class="sub" id="customPrint">自作プリント</button>
-  </div>
-  <small class="note" style="margin-top:6px">プリントはクリアファイルのシール（番号だけ）を読みます。自学・漢字スキル・計算スキル・連絡帳は、それぞれに貼った専用QRを読むと、自動でその項目にチェックが入ります。</small>
-  <label for="scanItemSel" style="margin-top:14px">読み込み先（読み取る直前に選んでください）</label>
-  <select id="scanItemSel"></select>
-  <small class="note" style="margin-top:6px">選んだら、そのままクリアファイルのQRをバーコードリーダーで続けて読み取れます。提出物を変えるときだけ、ここを選び直してください。</small>
-  <div id="scanMsg">カメラを始めて、カードをかざしてください</div>
+  <div class="destBtns" id="destBtns"></div>
+  <div id="scanMsg">読み込み先を選んでください</div>
   <div id="videoWrap"><video id="video" playsinline muted></video></div>
-  <div class="row" style="margin-top:10px">
+  <div class="scanTools">
    <button id="startCam" class="blue">カメラを始める</button>
-   <button id="flipCam" class="sub">イン／アウト切替</button>
-   <button id="stopCam" class="sub">止める</button>
+   <button id="flipCam" class="sub small">切替</button>
   </div>
+  <input id="readerInput" placeholder="バーコードリーダーで読み取る" autocomplete="off" autocapitalize="off" style="margin-top:10px">
   <div class="row" style="margin-top:10px">
    <input id="manualNum" inputmode="numeric" placeholder="番号を手で入れる">
    <button id="manualBtn" class="sub" style="flex:0 0 110px">記録する</button>
-  </div>
-  <div style="margin-top:14px">
-   <label for="readerInput">バーコードリーダー用（ここをタップしてから読み取る）</label>
-   <input id="readerInput" placeholder="リーダーでQRを読み取ると自動で記録されます" autocomplete="off" autocapitalize="off">
-   <small class="note" style="margin-top:6px">BluetoothリーダーをiPadに接続し、この欄を選んだ状態でクリアファイルのQRを読み取ってください。</small>
   </div>
  </div>
  <div class="card">
   <div class="summary" id="scanSummary"></div>
   <label>まだ出ていない番号</label>
-  <div class="missingBig" id="scanMissing"></div>
+  <div class="missingBig" id="scanMissing" style="font-size:26px"></div>
  </div>
 </section>
 
@@ -264,6 +252,15 @@ td:first-child,th:first-child{text-align:left}
 <!-- 提出物設定 -->
 <section class="screen" id="scr-items">
  <div class="bar"><button class="back" data-go="scr-settings">‹</button><h2>提出物設定</h2></div>
+ <div class="card">
+  <label>よく使う読み込み先</label>
+  <small class="note">スキャン画面にボタンで出ます。</small>
+  <div id="printTypeList" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:10px">
+   <input id="newPrintType" placeholder="例：理科プリント">
+   <button id="addPrintType" class="sub" style="flex:0 0 110px">追加する</button>
+  </div>
+ </div>
  <div class="card">
   <label for="newItemCat">種類</label>
   <select id="newItemCat">
@@ -12774,6 +12771,7 @@ var ST={d:'done',l:'late',f:'forgot',a:'absent'};
 var viewYear=schoolYearOf(today());
 var state=load();
 var statusCat='homework';
+var scanTargetId=null;
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function load(){
  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return normalize(s);}catch(e){}
@@ -12783,6 +12781,8 @@ function normalize(s){
  s.size=Math.min(60,Math.max(1,parseInt(s.size,10)||40));
  s.names=s.names||{};
  s.schoolYears=s.schoolYears||{};
+ if(!Array.isArray(s.printTypes)||!s.printTypes.length)s.printTypes=['算数プリント','国語プリント'];
+ s.printTypes=s.printTypes.map(function(x){return String(x).trim();}).filter(function(x,i,a){return x&&a.indexOf(x)===i;}).slice(0,12);
  s.rosters=s.rosters||{};
  Object.keys(s.rosters).forEach(function(y){
   var r=s.rosters[y]||{};
@@ -12995,10 +12995,10 @@ function missingHtml(it){
 }
 
 function renderItems(){
- ['scanItemSel','statusItemSel'].forEach(function(id){
+ ['statusItemSel'].forEach(function(id){
   var sel=$(id);sel.innerHTML='';
-  var pairs=id==='statusItemSel'?[[statusCat,statusCat==='paper'?'提出物':'宿題']]:[['homework','宿題'],['paper','提出物']];
-  var targetYear=id==='scanItemSel'?schoolYearOf(today()):viewYear;
+  var pairs=[[statusCat,statusCat==='paper'?'提出物':'宿題']];
+  var targetYear=viewYear;
   pairs.forEach(function(pair){
    var group=document.createElement('optgroup');group.label=pair[1];
    state.items.forEach(function(it,i){
@@ -13028,7 +13028,7 @@ function renderItems(){
    var g=document.createElement('div');g.className='grow';
    g.textContent=(i===state.current?'● ':'')+itemLabel(it);
    if(it.deadline&&it.deadline<today()&&counts(it).missing.length)g.style.color='#c62828';
-   g.onclick=function(){state.current=i;save();renderAll();};
+   g.onclick=function(){state.current=i;scanTargetId=it.id;save();renderAll();};
    var cat=document.createElement('button');cat.className='sub';
    cat.textContent=it.cat==='paper'?'宿題へ':'提出物へ';
    cat.onclick=function(){it.cat=it.cat==='paper'?'homework':'paper';save();renderAll();};
@@ -13079,8 +13079,53 @@ function renderSummaries(){
  var it=cur();
  $('summary').textContent=summaryText(it);
  $('missing').innerHTML=missingHtml(it);
- $('scanSummary').textContent=summaryText(it);
+ if(it){var c=counts(it);$('scanSummary').textContent=it.name+'　提出 '+(c.done+c.late)+' / '+state.size+'人';}
+ else $('scanSummary').textContent='';
  $('scanMissing').innerHTML=missingHtml(it);
+}
+function canRecordCurrent(){
+ var it=cur();
+ return !!it&&itemYear(it)===schoolYearOf(today())&&(it.date===today()||it.cat==='paper'||String(it.id)===String(scanTargetId));
+}
+function chooseDestination(name){
+ ensureTodayItem(name);
+ scanTargetId=cur().id;
+ save();renderAll();
+ $('scanMsg').textContent=name+'を読み取れます';
+ $('scanMsg').className='ok';
+ setTimeout(function(){$('readerInput').focus();},50);
+}
+function renderPrintTypes(){
+ var wrap=$('destBtns');if(!wrap)return;
+ wrap.innerHTML='';
+ state.printTypes.forEach(function(name){
+  var b=document.createElement('button');
+  var on=cur()&&cur().cat==='homework'&&cur().date===today()&&cur().name===name;
+  b.className='destBtn'+(on?' on':'');b.textContent=name;
+  b.onclick=function(){chooseDestination(name);};
+  wrap.appendChild(b);
+ });
+ var other=document.createElement('button');
+ other.className='destBtn';other.textContent='その他…';
+ other.onclick=function(){
+  var name=prompt('プリントの名前を入れてください（例：理科プリント）');
+  if(name&&name.trim())chooseDestination(name.trim());
+ };
+ wrap.appendChild(other);
+ var list=$('printTypeList');
+ if(list){
+  list.innerHTML='';
+  state.printTypes.forEach(function(name,i){
+   var r=document.createElement('div');r.className='itemRow';
+   var g=document.createElement('div');g.className='grow';g.textContent=name;
+   var del=document.createElement('button');del.className='sub';del.textContent='消す';
+   del.onclick=function(){
+    if(state.printTypes.length<=1){alert('読み込み先は1つ以上残してください');return;}
+    state.printTypes.splice(i,1);save();renderAll();
+   };
+   r.appendChild(g);r.appendChild(del);list.appendChild(r);
+  });
+ }
 }
 function renderNames(){
  var wrap=$('nameList');wrap.innerHTML='';
@@ -13215,7 +13260,7 @@ function renderChild(){
   }).join('');
 }
 
-function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderStorage();renderPaper();renderHomeYear();renderHomeMissing();renderChild();}
+function renderAll(){renderPrintTypes();renderItems();renderGrid();renderSummaries();renderNames();renderStorage();renderPaper();renderHomeYear();renderHomeMissing();renderChild();}
 
 var audioCtx=null;
 function beep(ok){
@@ -13229,10 +13274,10 @@ function beep(ok){
  if(navigator.vibrate)navigator.vibrate(ok?60:[80,60,80]);
 }
 function record(n,fromScan,kind){
- if(kind&&KINDS[kind])ensureTodayItem(KINDS[kind]);
+ if(kind&&KINDS[kind]){ensureTodayItem(KINDS[kind]);scanTargetId=cur().id;}
  var msg=$('scanMsg');
- if(!cur()||itemYear(cur())!==schoolYearOf(today())){
-  msg.textContent='今年度の提出物を選んでから読み取ってください';msg.className='warn';
+ if(!canRecordCurrent()){
+  msg.textContent='読み込み先を選んでください';msg.className='warn';
   if(fromScan)beep(false);
   return;
  }
@@ -13254,6 +13299,7 @@ function startCam(){
  navigator.mediaDevices.getUserMedia({video:{facingMode:facing}}).then(function(s){
   stream=s;var v=$('video');v.srcObject=s;v.play();
   $('videoWrap').style.display='block';
+  $('startCam').textContent='カメラを止める';
   $('scanMsg').textContent='カードをかざしてください';$('scanMsg').className='';
   scanLoop();
  }).catch(function(){
@@ -13265,6 +13311,7 @@ function stopCam(){
  if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
  if(rafId)cancelAnimationFrame(rafId);
  var w=$('videoWrap');if(w)w.style.display='none';
+ var b=$('startCam');if(b)b.textContent='カメラを始める';
 }
 function scanLoop(){
  var v=$('video'),cv=$('cv');
@@ -13285,27 +13332,29 @@ function scanLoop(){
  }
  rafId=requestAnimationFrame(scanLoop);
 }
-$('startCam').onclick=startCam;
-$('stopCam').onclick=stopCam;
+$('startCam').onclick=function(){if(stream)stopCam();else startCam();};
 $('flipCam').onclick=function(){
  facing=(facing==='environment')?'user':'environment';
- stopCam();startCam();
+ if(stream){stopCam();startCam();}
 };
 $('manualBtn').onclick=function(){
  var n=parseInt($('manualNum').value,10);
  if(!isNaN(n)){record(n,false);$('manualNum').value='';}
 };
-['scanItemSel','statusItemSel'].forEach(function(id){
- $(id).onchange=function(){
-  state.current=parseInt(this.value,10);save();renderAll();
-  if(id==='scanItemSel')setTimeout(function(){$('readerInput').focus();},50);
- };
-});
+$('statusItemSel').onchange=function(){
+ state.current=parseInt(this.value,10);scanTargetId=cur()?cur().id:null;save();renderAll();
+};
+$('addPrintType').onclick=function(){
+ var name=$('newPrintType').value.trim();
+ if(!name){alert('読み込み先の名前を入れてください');return;}
+ if(state.printTypes.indexOf(name)>=0){alert('すでに登録されています');return;}
+ state.printTypes.push(name);$('newPrintType').value='';save();renderAll();
+};
 $('addItem').onclick=function(){
  var name=$('newItem').value.trim();if(!name){alert('提出物の名前を入れてください');return;}
  var date=$('newItemDate').value||today();
  state.items.unshift({id:Date.now(),name:name,date:date,sy:schoolYearOf(date),cat:$('newItemCat').value,deadline:$('newItemDeadline').value||'',st:''});
- state.current=0;
+ state.current=0;scanTargetId=state.items[0].id;
  if(schoolYearOf(date)!==viewYear){
   state.rosters[viewYear]={size:state.size,names:state.names};
   viewYear=schoolYearOf(date);
@@ -13423,7 +13472,7 @@ function encryptState(){
  var rosterSizes={};
  Object.keys(state.rosters||{}).forEach(function(y){rosterSizes[y]=state.rosters[y].size;});
  var currentRoster=state.rosters[schoolYearOf(today())]||{size:state.size};
- var plain=JSON.stringify({size:currentRoster.size,items:state.items,schoolYears:state.schoolYears,rosterSizes:rosterSizes});
+ var plain=JSON.stringify({size:currentRoster.size,items:state.items,schoolYears:state.schoolYears,rosterSizes:rosterSizes,printTypes:state.printTypes});
  var salt=crypto.getRandomValues(new Uint8Array(16));
  var iv=crypto.getRandomValues(new Uint8Array(12));
  return deriveKey(syncCfg.pass,salt).then(function(key){
@@ -13483,7 +13532,7 @@ function pullSync(){
     rosters[y].size=remote.rosterSizes[y];
    });
    viewYear=schoolYearOf(today());
-   state=normalize({size:remote.size,names:(rosters[viewYear]&&rosters[viewYear].names)||{},items:remote.items,schoolYears:remote.schoolYears||{},rosters:rosters,current:0});
+   state=normalize({size:remote.size,names:(rosters[viewYear]&&rosters[viewYear].names)||{},items:remote.items,schoolYears:remote.schoolYears||{},rosters:rosters,printTypes:remote.printTypes,current:0});
    localStorage.setItem(KEY,JSON.stringify(state));
    syncCfg.version=res.version;syncCfg.dirty=false;saveSyncCfg();
    syncBusy=false;renderAll();
@@ -13595,7 +13644,11 @@ function openStatus(cat){
 }
 $('goHomework').onclick=function(){openStatus('homework');};
 $('goPaper').onclick=function(){renderPaper();show('scr-paper');};
-$('goScan').onclick=function(){setViewYear(schoolYearOf(today()));show('scr-scan');};
+$('goScan').onclick=function(){
+ setViewYear(schoolYearOf(today()));show('scr-scan');
+ $('scanMsg').textContent=canRecordCurrent()?(cur().name+'を読み取れます'):'読み込み先を選んでください';
+ $('scanMsg').className=canRecordCurrent()?'ok':'';
+};
 $('viewYearSel').onchange=function(){setViewYear(this.value);};
 var THEMES=[
  ['オレンジ','#f28a1d','#e56f00'],
@@ -13625,26 +13678,6 @@ function applyTheme(i){
  });
  applyTheme(parseInt(localStorage.getItem('qr_theme')||'0',10)||0);
 })();
-
-
-document.querySelectorAll('[data-print]').forEach(function(b){
- b.onclick=function(){
-  ensureTodayItem(b.dataset.print);
-  save();renderAll();
-  $('scanMsg').textContent='読み込み先：'+b.dataset.print+'（クリアファイルのQRを続けて読めます）';
-  $('scanMsg').className='ok';
-  setTimeout(function(){$('readerInput').focus();},50);
- };
-});
-$('customPrint').onclick=function(){
- var name=prompt('プリントの名前を入れてください（例：理科プリント）');
- if(!name||!name.trim())return;
- ensureTodayItem(name.trim());
- save();renderAll();
- $('scanMsg').textContent='読み込み先：'+name.trim()+'（クリアファイルのQRを続けて読めます）';
- $('scanMsg').className='ok';
- setTimeout(function(){$('readerInput').focus();},50);
-};
 
 
 // ---- 年度・学期 ----
