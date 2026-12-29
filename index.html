@@ -127,6 +127,11 @@ td:first-child,th:first-child{text-align:left}
   <p id="homeYear" style="font-size:19px;font-weight:900;color:#7a3c00;margin-top:10px"></p></div>
  </div>
  </div>
+ <div class="card" style="margin-top:18px">
+  <label for="viewYearSel">表示する年度・学年</label>
+  <select id="viewYearSel"></select>
+  <small class="note" id="viewYearNote" style="margin-top:8px"></small>
+ </div>
  <div class="tiles">
   <button class="tile tile-homework" id="goHomework"><span class="ic">▥</span>宿題の状況</button>
   <button class="tile tile-paper" id="goPaper"><span class="ic">✉</span>提出物の状況</button>
@@ -134,10 +139,10 @@ td:first-child,th:first-child{text-align:left}
   <button class="tile" data-go="scr-backup"><span class="ic">☁</span>バックアップ（手動）</button>
  </div>
  <div class="card" style="margin-top:16px">
-  <label>今日の未提出まとめ</label>
+  <label id="homeMissingLabel">今日の未提出まとめ</label>
   <div id="homeMissing"></div>
  </div>
- <button class="scanBig" data-go="scr-scan">📷 QRコードスキャン</button>
+ <button class="scanBig" id="goScan">📷 QRコードスキャン</button>
 </section>
 
 
@@ -275,6 +280,7 @@ td:first-child,th:first-child{text-align:left}
  </div>
  <div class="card">
   <label>登録済みの提出物（タップで選択）</label>
+  <small class="note" id="itemYearNote"></small>
   <div id="itemList"></div>
  </div>
 </section>
@@ -346,7 +352,7 @@ td:first-child,th:first-child{text-align:left}
   <p><button id="exportBackup" class="blue" style="width:100%">記録をファイルに書き出す</button></p>
   <p><button id="importBackupBtn" class="sub" style="width:100%">ファイルから読み込む（今の記録と入れ替え）</button></p>
   <input id="importBackup" type="file" accept=".json,application/json" style="display:none">
-  <p><button id="exportCsv" class="sub" style="width:100%">記録をCSVで書き出す</button></p>
+  <p><button id="exportCsv" class="sub" style="width:100%">表示中の年度・学年の記録をCSVで書き出す</button></p>
  </div>
  <div class="card">
   <button id="deleteAll" class="danger" style="width:100%">記録をすべて消す</button>
@@ -12765,6 +12771,7 @@ var KEY='qr_teishutsu_v1';
 var LABELS={done:'提出済み',late:'遅れて提出',forgot:'忘れ',absent:'欠席',none:'未提出'};
 var CH={done:'d',late:'l',forgot:'f',absent:'a',none:'.'};
 var ST={d:'done',l:'late',f:'forgot',a:'absent'};
+var viewYear=schoolYearOf(today());
 var state=load();
 var statusCat='homework';
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -12777,10 +12784,15 @@ function normalize(s){
  s.names=s.names||{};
  s.schoolYears=s.schoolYears||{};
  s.rosters=s.rosters||{};
- var cy=schoolYearOf(today());
- if(!s.rosters[cy])s.rosters[cy]={size:s.size,names:s.names};
- s.size=s.rosters[cy].size||s.size;
- s.names=s.rosters[cy].names||{};
+ Object.keys(s.rosters).forEach(function(y){
+  var r=s.rosters[y]||{};
+  r.size=Math.min(60,Math.max(1,parseInt(r.size,10)||s.size||40));
+  r.names=r.names||{};
+  s.rosters[y]=r;
+ });
+ if(!s.rosters[viewYear])s.rosters[viewYear]={size:s.size,names:s.names};
+ s.size=s.rosters[viewYear].size||s.size;
+ s.names=s.rosters[viewYear].names||{};
  s.items=(s.items&&s.items.length?s.items:[{id:Date.now(),name:'宿題',date:today(),st:''}]).map(function(it){
   // 記録は1人1文字（d=提出 l=遅れ f=忘れ a=欠席 .=未提出）で軽く持つ
   var st=typeof it.st==='string'?it.st:'';
@@ -12793,19 +12805,23 @@ function normalize(s){
    st=arr.join('');
   }
   it.st=st.replace(/[^dlfa.]/g,'.');
+  it.sy=schoolYearOf(it.date);
   if(it.cat!=='homework'&&it.cat!=='paper')it.cat=(it.name==='宿題')?'homework':'paper';
   delete it.records;delete it.done;
   return it;
  });
- s.current=Math.min(s.items.length-1,Math.max(0,parseInt(s.current,10)||0));
+ s.current=parseInt(s.current,10);
+ if(!(s.current>=0&&s.current<s.items.length&&s.items[s.current].sy===viewYear)){
+  s.current=s.items.findIndex(function(it){return it.sy===viewYear;});
+ }
  return s;
 }
-function save(){
- var cy=schoolYearOf(today());
+function saveLocal(){
  state.rosters=state.rosters||{};
- state.rosters[cy]={size:state.size,names:state.names};
- localStorage.setItem(KEY,JSON.stringify(state));scheduleSync();
+ state.rosters[viewYear]={size:state.size,names:state.names};
+ localStorage.setItem(KEY,JSON.stringify(state));
 }
+function save(){saveLocal();scheduleSync();}
 function checkDigit(n){return (n*7+3)%10;}
 var KINDS={JIGAKU:'自学',KANJI:'漢字スキル',KEISAN:'計算スキル',RENRAKU:'連絡帳'};
 function payload(n,kind){
@@ -12824,11 +12840,12 @@ function parsePayload(t){
  return r?r.n:null;
 }
 function ensureTodayItem(name){
+ if(viewYear!==schoolYearOf(today()))setViewYear(schoolYearOf(today()));
  var idx=state.items.findIndex(function(it){
   return it.cat==='homework'&&it.name===name&&it.date===today();
  });
  if(idx<0){
-  state.items.unshift({id:Date.now()+Math.random(),name:name,date:today(),cat:'homework',deadline:'',st:''});
+  state.items.unshift({id:Date.now()+Math.random(),name:name,date:today(),sy:schoolYearOf(today()),cat:'homework',deadline:'',st:''});
   idx=0;
  }
  state.current=idx;
@@ -12886,10 +12903,51 @@ function termsOf(sy){
  return (info.terms&&info.terms.length===3)?info.terms:defaultTerms(sy);
 }
 function gradeOf(sy){return yearInfo(sy).grade||'';}
-function renderHomeYear(){
- var sy=schoolYearOf(today());
+function itemYear(it){return it.sy||schoolYearOf(it.date);}
+function yearGradeLabel(sy){
  var grade=gradeOf(sy);
- $('homeYear').textContent=reiwaLabel(sy)+(grade?'　'+grade:'');
+ return reiwaLabel(sy)+(grade?'　'+grade:'');
+}
+function availableYears(){
+ var now=schoolYearOf(today()),set={};
+ for(var sy=now-3;sy<=now+3;sy++)set[sy]=true;
+ state.items.forEach(function(it){set[itemYear(it)]=true;});
+ Object.keys(state.rosters||{}).forEach(function(y){set[y]=true;});
+ Object.keys(state.schoolYears||{}).forEach(function(y){set[y]=true;});
+ return Object.keys(set).map(function(y){return parseInt(y,10);}).sort(function(a,b){return a-b;});
+}
+function setViewYear(sy){
+ sy=parseInt(sy,10);
+ if(!sy||sy===viewYear){renderAll();return;}
+ state.rosters[viewYear]={size:state.size,names:state.names};
+ viewYear=sy;
+ if(!state.rosters[viewYear])state.rosters[viewYear]={size:40,names:{}};
+ state.size=state.rosters[viewYear].size;
+ state.names=state.rosters[viewYear].names||{};
+ state.current=state.items.findIndex(function(it){return itemYear(it)===viewYear;});
+ saveLocal();
+ renderAll();
+}
+function renderHomeYear(){
+ var now=schoolYearOf(today());
+ $('homeYear').textContent=yearGradeLabel(viewYear);
+ var sel=$('viewYearSel');
+ if(sel){
+  sel.innerHTML='';
+  availableYears().forEach(function(sy){
+   var o=document.createElement('option');o.value=sy;
+   var count=state.items.filter(function(it){return itemYear(it)===sy;}).length;
+   o.textContent=yearGradeLabel(sy)+(sy===now?'（今年度）':'')+'　提出物'+count+'件';
+   sel.appendChild(o);
+  });
+  sel.value=viewYear;
+ }
+ var note=$('viewYearNote');
+ if(note)note.textContent=viewYear===now
+  ?'今年度の宿題・提出物・名簿を表示しています。'
+  :yearGradeLabel(viewYear)+'の宿題・提出物・名簿だけを表示しています。QRコードスキャンを押すと今年度に戻ります。';
+ var itemNote=$('itemYearNote');
+ if(itemNote)itemNote.textContent=yearGradeLabel(viewYear)+'の提出物だけを表示しています。';
 }
 function fillYearSelect(sel,selected){
  sel.innerHTML='';
@@ -12924,11 +12982,13 @@ function itemLabel(it){
  return it.date+'　'+it.name+(d?'　'+d:'');
 }
 function summaryText(it){
+ if(!it)return yearGradeLabel(viewYear)+'の提出物はまだありません';
  var c=counts(it);
  var d=deadlineText(it);
  return reiwaLabel(schoolYearOf(it.date))+'　【'+catLabel(it)+'】'+it.date+'　'+it.name+(d?'　'+d:'')+'：提出 '+(c.done+c.late)+' / '+state.size+' 人（遅れ '+c.late+'・忘れ '+c.forgot+'・欠席 '+c.absent+'）';
 }
 function missingHtml(it){
+ if(!it)return '';
  var c=counts(it);
  if(!c.missing.length)return '<span class="all">全員そろいました</span>';
  return c.missing.map(function(n){return statusOf(it,n)==='forgot'?n+'（忘れ）':String(n);}).join('、');
@@ -12938,16 +12998,21 @@ function renderItems(){
  ['scanItemSel','statusItemSel'].forEach(function(id){
   var sel=$(id);sel.innerHTML='';
   var pairs=id==='statusItemSel'?[[statusCat,statusCat==='paper'?'提出物':'宿題']]:[['homework','宿題'],['paper','提出物']];
+  var targetYear=id==='scanItemSel'?schoolYearOf(today()):viewYear;
   pairs.forEach(function(pair){
    var group=document.createElement('optgroup');group.label=pair[1];
    state.items.forEach(function(it,i){
-    if(it.cat!==pair[0])return;
+    if(it.cat!==pair[0]||itemYear(it)!==targetYear)return;
     var o=document.createElement('option');o.value=i;
     o.textContent=itemLabel(it);group.appendChild(o);
    });
    if(group.children.length)sel.appendChild(group);
   });
-  sel.value=state.current;
+  if(cur()&&itemYear(cur())===targetYear)sel.value=state.current;
+  else{
+   var first=state.items.findIndex(function(it){return itemYear(it)===targetYear;});
+   sel.value=first>=0?first:'';
+  }
  });
  var list=$('itemList');list.innerHTML='';
  [['homework','宿題'],['paper','提出物']].forEach(function(pair){
@@ -12957,7 +13022,7 @@ function renderItems(){
   list.appendChild(head);
   var any=false;
   state.items.forEach(function(it,i){
-   if(it.cat!==pair[0])return;
+   if(it.cat!==pair[0]||itemYear(it)!==viewYear)return;
    any=true;
    var r=document.createElement('div');r.className='itemRow';
    var g=document.createElement('div');g.className='grow';
@@ -12978,7 +13043,7 @@ function renderItems(){
     if(state.items.length<=1){alert('提出物が1つだけのときは消せません');return;}
     if(confirm('「'+it.name+'」の記録を消します。よろしいですか？')){
      state.items.splice(i,1);
-     if(state.current>=state.items.length)state.current=state.items.length-1;
+     if(state.current>=state.items.length||!cur()||itemYear(cur())!==viewYear)state.current=state.items.findIndex(function(x){return itemYear(x)===viewYear;});
      save();renderAll();
     }
    };
@@ -12994,6 +13059,7 @@ function renderItems(){
 }
 function renderGrid(){
  var it=cur(),grid=$('grid');grid.innerHTML='';
+ if(!it){grid.innerHTML='<div class="summary">'+escapeHtml(yearGradeLabel(viewYear))+'の提出物はまだありません。設定の「提出物設定」から追加してください。</div>';return;}
  for(var n=1;n<=state.size;n++){
   (function(n){
    var s=statusOf(it,n);
@@ -13025,7 +13091,7 @@ function renderNames(){
   r.appendChild(inp);wrap.appendChild(r);
  }
  $('classSize').value=state.size;
- var ry=$('rosterYear');if(ry)ry.textContent=reiwaLabel(schoolYearOf(today()));
+ var ry=$('rosterYear');if(ry)ry.textContent=yearGradeLabel(viewYear);
 }
 function renderStorage(){
  var bytes=new Blob([JSON.stringify(state)]).size;
@@ -13035,19 +13101,19 @@ function renderStorage(){
 
 // ---- 提出物の一覧表 ----
 function renderPaper(){
- var items=state.items.filter(function(it){return it.cat==='paper';})
+ var items=state.items.filter(function(it){return it.cat==='paper'&&itemYear(it)===viewYear;})
   .slice().sort(function(a,b){
    var ka=a.deadline||a.date,kb=b.deadline||b.date;
    return ka<kb?-1:ka>kb?1:0;
   });
  var table=$('paperTable');
  if(!items.length){
-  $('paperSummary').textContent='提出物はまだ登録されていません。設定の「提出物設定」から追加してください。';
+  $('paperSummary').textContent=yearGradeLabel(viewYear)+'の提出物はまだ登録されていません。設定の「提出物設定」から追加してください。';
   table.innerHTML='';return;
  }
  var open=0;
  items.forEach(function(it){open+=counts(it).missing.length;});
- $('paperSummary').textContent='提出物 '+items.length+' 件・まだ出ていない分は合計 '+open+' 件です';
+ $('paperSummary').textContent=yearGradeLabel(viewYear)+'　提出物 '+items.length+' 件・まだ出ていない分は合計 '+open+' 件です';
  var html='<tr><th></th>';
  items.forEach(function(it){
   var d=deadlineText(it);
@@ -13084,8 +13150,12 @@ function renderHomeMissing(){
  var t=today();
  var soon=new Date();soon.setDate(soon.getDate()+7);
  var soonStr=soon.getFullYear()+'-'+String(soon.getMonth()+1).padStart(2,'0')+'-'+String(soon.getDate()).padStart(2,'0');
+ var isCurrent=viewYear===schoolYearOf(t);
+ var label=$('homeMissingLabel');
+ if(label)label.textContent=isCurrent?'今日の未提出まとめ':yearGradeLabel(viewYear)+'の未提出まとめ';
  var rows=state.items.filter(function(it){
-  if(schoolYearOf(it.date)!==schoolYearOf(t))return false;
+  if(itemYear(it)!==viewYear)return false;
+  if(!isCurrent)return true;
   if(it.cat==='homework')return it.date===t;
   return it.date===t||(it.deadline&&it.deadline<=soonStr);
  }).map(function(it){
@@ -13097,7 +13167,7 @@ function renderHomeMissing(){
   return ka<kb?-1:ka>kb?1:0;
  });
  if(!rows.length){
-  box.innerHTML='<div style="font-weight:800;color:#1e7a3c;font-size:18px">今日の未提出はありません</div>';
+  box.innerHTML='<div style="font-weight:800;color:#1e7a3c;font-size:18px">'+(isCurrent?'今日の未提出はありません':escapeHtml(yearGradeLabel(viewYear))+'の未提出はありません')+'</div>';
   return;
  }
  box.innerHTML=rows.map(function(r){
@@ -13122,7 +13192,7 @@ function renderChild(){
  var num=parseInt(sel.value,10)||1;
  var t=today();
  var missing=state.items.filter(function(it){
-  if(schoolYearOf(it.date)!==schoolYearOf(t))return false;
+  if(itemYear(it)!==viewYear)return false;
   var st=statusOf(it,num);
   return st==='none'||st==='forgot';
  }).sort(function(a,b){
@@ -13161,6 +13231,11 @@ function beep(ok){
 function record(n,fromScan,kind){
  if(kind&&KINDS[kind])ensureTodayItem(KINDS[kind]);
  var msg=$('scanMsg');
+ if(!cur()||itemYear(cur())!==schoolYearOf(today())){
+  msg.textContent='今年度の提出物を選んでから読み取ってください';msg.className='warn';
+  if(fromScan)beep(false);
+  return;
+ }
  if(n<1||n>state.size){msg.textContent=n+'番は範囲外です';msg.className='warn';beep(false);return;}
  var it=cur(),s=statusOf(it,n);
  if(s==='done'||s==='late'){
@@ -13229,8 +13304,14 @@ $('manualBtn').onclick=function(){
 $('addItem').onclick=function(){
  var name=$('newItem').value.trim();if(!name){alert('提出物の名前を入れてください');return;}
  var date=$('newItemDate').value||today();
- state.items.unshift({id:Date.now(),name:name,date:date,cat:$('newItemCat').value,deadline:$('newItemDeadline').value||'',st:''});
- state.current=0;$('newItem').value='';$('newItemDeadline').value='';save();renderAll();
+ state.items.unshift({id:Date.now(),name:name,date:date,sy:schoolYearOf(date),cat:$('newItemCat').value,deadline:$('newItemDeadline').value||'',st:''});
+ state.current=0;
+ if(schoolYearOf(date)!==viewYear){
+  state.rosters[viewYear]={size:state.size,names:state.names};
+  viewYear=schoolYearOf(date);
+  if(!state.rosters[viewYear])state.rosters[viewYear]={size:40,names:{}};
+  state.size=state.rosters[viewYear].size;state.names=state.rosters[viewYear].names||{};
+ }$('newItem').value='';$('newItemDeadline').value='';save();renderAll();
  show('scr-scan');
 };
 $('saveSize').onclick=function(){
@@ -13265,13 +13346,13 @@ function download(blob,name){
 }
 function csv(s){return '"'+String(s).replace(/"/g,'""')+'"';}
 $('exportCsv').onclick=function(){
- var lines=['日付,提出物,番号,名前,状態'];
- state.items.forEach(function(it){
+ var lines=['年度,学年,日付,提出物,番号,名前,状態'];
+ state.items.filter(function(it){return itemYear(it)===viewYear;}).forEach(function(it){
   for(var n=1;n<=state.size;n++){
-   lines.push([it.date,csv(it.name),n,csv(state.names[n]||''),LABELS[statusOf(it,n)]].join(','));
+   lines.push([csv(reiwaLabel(viewYear)),csv(gradeOf(viewYear)),it.date,csv(it.name),n,csv(state.names[n]||''),LABELS[statusOf(it,n)]].join(','));
   }
  });
- download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}),'提出物チェック_'+today()+'.csv');
+ download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}),'提出物チェック_'+reiwaLabel(viewYear)+'_'+today()+'.csv');
 };
 $('exportBackup').onclick=function(){
  var data=JSON.stringify({app:'qr-teishutsu',exportedAt:new Date().toISOString(),state:state},null,2);
@@ -13287,6 +13368,7 @@ $('importBackup').onchange=function(){
    var parsed=JSON.parse(reader.result);
    var s=parsed&&parsed.state?parsed.state:parsed;
    if(!s||!Array.isArray(s.items))throw new Error('形式が違います');
+   viewYear=schoolYearOf(today());
    var next=normalize(s);
    if(!confirm('読み込むと、今の記録（提出物 '+state.items.length+' 件）と入れ替わります。読み込む記録は提出物 '+next.items.length+' 件です。よろしいですか？'))return;
    state=next;save();renderAll();
@@ -13301,6 +13383,7 @@ $('deleteAll').onclick=function(){
  var count=state.items.length;
  if(confirm('記録をすべて消します（提出物 '+count+' 件）。よろしいですか？')){
   localStorage.removeItem(KEY);
+  viewYear=schoolYearOf(today());
   state=normalize({size:state.size,names:{},items:[{id:Date.now(),name:'宿題',date:today(),st:''}],current:0});
   save();renderAll();
   alert('記録を消しました');
@@ -13336,9 +13419,11 @@ function deriveKey(pass,salt){
  });
 }
 function encryptState(){
+ state.rosters[viewYear]={size:state.size,names:state.names};
  var rosterSizes={};
  Object.keys(state.rosters||{}).forEach(function(y){rosterSizes[y]=state.rosters[y].size;});
- var plain=JSON.stringify({size:state.size,items:state.items,schoolYears:state.schoolYears,rosterSizes:rosterSizes});
+ var currentRoster=state.rosters[schoolYearOf(today())]||{size:state.size};
+ var plain=JSON.stringify({size:currentRoster.size,items:state.items,schoolYears:state.schoolYears,rosterSizes:rosterSizes});
  var salt=crypto.getRandomValues(new Uint8Array(16));
  var iv=crypto.getRandomValues(new Uint8Array(12));
  return deriveKey(syncCfg.pass,salt).then(function(key){
@@ -13397,7 +13482,8 @@ function pullSync(){
     rosters[y]=rosters[y]||{size:remote.rosterSizes[y],names:{}};
     rosters[y].size=remote.rosterSizes[y];
    });
-   state=normalize({size:remote.size,names:state.names,items:remote.items,schoolYears:remote.schoolYears||{},rosters:rosters,current:0});
+   viewYear=schoolYearOf(today());
+   state=normalize({size:remote.size,names:(rosters[viewYear]&&rosters[viewYear].names)||{},items:remote.items,schoolYears:remote.schoolYears||{},rosters:rosters,current:0});
    localStorage.setItem(KEY,JSON.stringify(state));
    syncCfg.version=res.version;syncCfg.dirty=false;saveSyncCfg();
    syncBusy=false;renderAll();
@@ -13502,13 +13588,15 @@ function openStatus(cat){
  statusCat=cat;
  $('statusTitle').textContent=cat==='paper'?'提出物の状況':'宿題の状況';
  if(!cur()||cur().cat!==cat){
-  var idx=state.items.findIndex(function(it){return it.cat===cat;});
+  var idx=state.items.findIndex(function(it){return it.cat===cat&&itemYear(it)===viewYear;});
   if(idx>=0){state.current=idx;save();}
  }
  renderAll();show('scr-status');
 }
 $('goHomework').onclick=function(){openStatus('homework');};
 $('goPaper').onclick=function(){renderPaper();show('scr-paper');};
+$('goScan').onclick=function(){setViewYear(schoolYearOf(today()));show('scr-scan');};
+$('viewYearSel').onchange=function(){setViewYear(this.value);};
 var THEMES=[
  ['オレンジ','#f28a1d','#e56f00'],
  ['青','#2f9be8','#1565c0'],
@@ -13570,7 +13658,7 @@ $('saveYear').onclick=function(){
   terms.push({from:$('term'+i+'From').value,to:$('term'+i+'To').value});
  }
  state.schoolYears[sy]={terms:terms,grade:$('gradeInput').value.trim()};
- save();renderHomeYear();
+ save();renderAll();
  alert(reiwaLabel(parseInt(sy,10))+'の設定を保存しました');
 };
 
