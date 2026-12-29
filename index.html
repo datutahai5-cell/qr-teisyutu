@@ -26,6 +26,8 @@ main{padding:16px;max-width:900px;margin:0 auto}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
 .tile{border:0;border-radius:26px;background:linear-gradient(150deg,var(--theme1,#f28a1d),var(--theme2,#e56f00));color:#fff;min-height:118px;padding:18px 10px;font-size:23px;font-weight:800;line-height:1.35;cursor:pointer;box-shadow:0 8px 20px rgba(120,60,0,.18)}
 .tile .ic{display:block;font-size:30px;margin-bottom:6px;font-weight:400}
+.tile-homework{background:linear-gradient(150deg,#2f9be8,#1565c0);box-shadow:0 8px 20px rgba(21,101,192,.28)}
+.tile-paper{background:linear-gradient(150deg,#43b581,#1e7a4f);box-shadow:0 8px 20px rgba(30,122,79,.28)}
 .tile.wide{grid-column:1/-1}
 .scanBig{width:100%;border:0;border-radius:28px;background:linear-gradient(150deg,#0b9bbd,#0783a6);color:#fff;font-size:30px;font-weight:800;padding:34px 12px;margin-top:16px;cursor:pointer;box-shadow:0 10px 24px rgba(0,90,120,.25)}
 .card{background:rgba(255,255,255,.94);border:1px solid #ddd;border-radius:16px;padding:16px;margin-bottom:14px}
@@ -126,8 +128,8 @@ td:first-child,th:first-child{text-align:left}
  </div>
  </div>
  <div class="tiles">
-  <button class="tile" id="goHomework"><span class="ic">▥</span>宿題の状況</button>
-  <button class="tile" id="goPaper"><span class="ic">✉</span>提出物の状況</button>
+  <button class="tile tile-homework" id="goHomework"><span class="ic">▥</span>宿題の状況</button>
+  <button class="tile tile-paper" id="goPaper"><span class="ic">✉</span>提出物の状況</button>
   <button class="tile" data-go="scr-students"><span class="ic">👤</span>生徒追加<br>QRコード作成</button>
   <button class="tile" data-go="scr-agg"><span class="ic">🎓</span>集計・その他評価</button>
   <button class="tile" data-go="scr-child"><span class="ic">👦</span>児童ごとの<br>未提出</button>
