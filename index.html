@@ -13059,7 +13059,7 @@ function renderItems(){
 }
 function renderGrid(){
  var it=cur(),grid=$('grid');grid.innerHTML='';
- if(!it){grid.innerHTML='<div class="summary">'+escapeHtml(yearGradeLabel(viewYear))+'の提出物はまだありません。設定の「提出物設定」から追加してください。</div>';return;}
+ if(!it){grid.innerHTML='<div class="summary" style="grid-column:1/-1">'+escapeHtml(yearGradeLabel(viewYear))+'の提出物はまだありません。設定の「提出物設定」から追加してください。</div>';return;}
  for(var n=1;n<=state.size;n++){
   (function(n){
    var s=statusOf(it,n);
