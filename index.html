@@ -130,9 +130,8 @@ td:first-child,th:first-child{text-align:left}
  <div class="tiles">
   <button class="tile tile-homework" id="goHomework"><span class="ic">▥</span>宿題の状況</button>
   <button class="tile tile-paper" id="goPaper"><span class="ic">✉</span>提出物の状況</button>
-  <button class="tile" data-go="scr-agg"><span class="ic">🎓</span>集計・その他評価</button>
   <button class="tile" data-go="scr-child"><span class="ic">👦</span>児童ごとの<br>未提出</button>
-  <button class="tile wide" data-go="scr-backup"><span class="ic">☁</span>バックアップ（手動）</button>
+  <button class="tile" data-go="scr-backup"><span class="ic">☁</span>バックアップ（手動）</button>
  </div>
  <div class="card" style="margin-top:16px">
   <label>今日の未提出まとめ</label>
@@ -309,39 +308,6 @@ td:first-child,th:first-child{text-align:left}
   <label>名前（任意・この端末の中だけに保存）</label>
   <div id="nameList"></div>
   <button id="saveNames" class="sub" style="width:100%">名前を保存</button>
- </div>
-</section>
-
-<!-- 集計 -->
-<section class="screen" id="scr-agg">
- <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>集計・その他評価</h2></div>
- <div class="card">
-  <label for="aggYear">年度</label>
-  <select id="aggYear"></select>
-  <div class="row" style="margin-top:10px">
-   <button class="sub" data-aggterm="all">通年</button>
-   <button class="sub" data-aggterm="1">1学期</button>
-   <button class="sub" data-aggterm="2">2学期</button>
-   <button class="sub" data-aggterm="3">3学期</button>
-  </div>
-  <div class="row" style="margin-top:12px">
-   <div><label for="aggFrom">いつから</label><input id="aggFrom" type="date"></div>
-   <div><label for="aggTo">いつまで</label><input id="aggTo" type="date"></div>
-  </div>
-  <label for="aggCat" style="margin-top:12px">種類</label>
-  <select id="aggCat">
-   <option value="all">全部</option>
-   <option value="homework">宿題だけ</option>
-   <option value="paper">提出物だけ</option>
-  </select>
-  <small class="note" style="margin-top:8px">提出率は、欠席を除いた回数のうち提出できた割合です。「遅れて提出」も提出に数えます。</small>
- </div>
- <div class="card" style="overflow-x:auto">
-  <div class="summary" id="aggSummary"></div>
-  <table>
-   <thead><tr><th>番号</th><th>提出</th><th>遅れ</th><th>忘れ</th><th>欠席</th><th>提出率</th></tr></thead>
-   <tbody id="aggBody"></tbody>
-  </table>
  </div>
 </section>
 
@@ -13061,25 +13027,6 @@ function renderNames(){
  $('classSize').value=state.size;
  var ry=$('rosterYear');if(ry)ry.textContent=reiwaLabel(schoolYearOf(today()));
 }
-function renderAgg(){
- var from=$('aggFrom').value,to=$('aggTo').value;
- var cat=$('aggCat')?$('aggCat').value:'all';
- var items=state.items.filter(function(it){
-  return (!from||it.date>=from)&&(!to||it.date<=to)&&(cat==='all'||it.cat===cat);
- });
- $('aggSummary').textContent='対象の提出物：'+items.length+' 件';
- var body=$('aggBody');body.innerHTML='';
- for(var n=1;n<=state.size;n++){
-  var c={done:0,late:0,forgot:0,absent:0};
-  items.forEach(function(it){var s=statusOf(it,n);if(c[s]!==undefined)c[s]++;});
-  var submitted=c.done+c.late;
-  var denom=items.length-c.absent;
-  var rate=denom>0?Math.round(submitted/denom*100)+'%':'―';
-  var tr=document.createElement('tr');
-  tr.innerHTML='<td><b>'+n+'</b> '+escapeHtml(state.names[n]||'')+'</td><td>'+submitted+'</td><td>'+c.late+'</td><td>'+c.forgot+'</td><td>'+c.absent+'</td><td><b>'+rate+'</b></td>';
-  body.appendChild(tr);
- }
-}
 function renderStorage(){
  var bytes=new Blob([JSON.stringify(state)]).size;
  var kb=bytes/1024;
@@ -13198,7 +13145,7 @@ function renderChild(){
   }).join('');
 }
 
-function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderAgg();renderStorage();renderPaper();renderHomeYear();renderHomeMissing();renderChild();}
+function renderAll(){renderItems();renderGrid();renderSummaries();renderNames();renderStorage();renderPaper();renderHomeYear();renderHomeMissing();renderChild();}
 
 var audioCtx=null;
 function beep(ok){
@@ -13222,7 +13169,7 @@ function record(n,fromScan,kind){
   return;
  }
  var next=(s==='forgot')?'late':'done';
- setStatus(it,n,next);save();renderItems();renderGrid();renderSummaries();renderAgg();
+ setStatus(it,n,next);save();renderItems();renderGrid();renderSummaries();
  msg.textContent=n+'番　'+it.name+'を'+LABELS[next]+'にしました';msg.className='ok';beep(true);
 }
 
@@ -13298,9 +13245,6 @@ $('saveNames').onclick=function(){
  save();renderAll();
  alert('名前をこの端末に保存しました');
 };
-$('aggFrom').onchange=renderAgg;
-$('aggTo').onchange=renderAgg;
-$('aggCat').onchange=renderAgg;
 $('printCards').onclick=function(){
  var area=$('printArea');area.innerHTML='';
  area.className=($('printSize').value==='small')?'small':'';
@@ -13617,7 +13561,6 @@ $('customPrint').onclick=function(){
 
 // ---- 年度・学期 ----
 fillYearSelect($('yearSel'));
-fillYearSelect($('aggYear'));
 fillYearForm();
 $('yearSel').onchange=fillYearForm;
 $('saveYear').onclick=function(){
@@ -13627,29 +13570,8 @@ $('saveYear').onclick=function(){
   terms.push({from:$('term'+i+'From').value,to:$('term'+i+'To').value});
  }
  state.schoolYears[sy]={terms:terms,grade:$('gradeInput').value.trim()};
- save();renderAgg();renderHomeYear();
+ save();renderHomeYear();
  alert(reiwaLabel(parseInt(sy,10))+'の設定を保存しました');
-};
-document.querySelectorAll('[data-aggterm]').forEach(function(b){
- b.onclick=function(){
-  var sy=parseInt($('aggYear').value,10);
-  var t=b.dataset.aggterm;
-  if(t==='all'){
-   $('aggFrom').value=sy+'-04-01';
-   $('aggTo').value=(sy+1)+'-03-31';
-  }else{
-   var term=termsOf(sy)[parseInt(t,10)-1];
-   $('aggFrom').value=term.from;
-   $('aggTo').value=term.to;
-  }
-  renderAgg();
- };
-});
-$('aggYear').onchange=function(){
- var sy=parseInt(this.value,10);
- $('aggFrom').value=sy+'-04-01';
- $('aggTo').value=(sy+1)+'-03-31';
- renderAgg();
 };
 
 $('childSel').onchange=renderChild;
@@ -13681,8 +13603,6 @@ document.addEventListener('keydown',function(e){
 });
 $('newItemDate').value=today();
 var d=new Date();
-$('aggFrom').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
-$('aggTo').value=today();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 save();
 renderAll();
