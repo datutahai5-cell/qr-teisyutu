@@ -130,10 +130,9 @@ td:first-child,th:first-child{text-align:left}
  <div class="tiles">
   <button class="tile tile-homework" id="goHomework"><span class="ic">▥</span>宿題の状況</button>
   <button class="tile tile-paper" id="goPaper"><span class="ic">✉</span>提出物の状況</button>
-  <button class="tile" data-go="scr-students"><span class="ic">👤</span>生徒追加<br>QRコード作成</button>
   <button class="tile" data-go="scr-agg"><span class="ic">🎓</span>集計・その他評価</button>
   <button class="tile" data-go="scr-child"><span class="ic">👦</span>児童ごとの<br>未提出</button>
-  <button class="tile" data-go="scr-backup"><span class="ic">☁</span>バックアップ（手動）</button>
+  <button class="tile wide" data-go="scr-backup"><span class="ic">☁</span>バックアップ（手動）</button>
  </div>
  <div class="card" style="margin-top:16px">
   <label>今日の未提出まとめ</label>
@@ -148,6 +147,7 @@ td:first-child,th:first-child{text-align:left}
  <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>設定</h2></div>
  <div class="menuList">
   <button class="menuItem" data-go="scr-items">✎　提出物設定</button>
+  <button class="menuItem" data-go="scr-students">👤　生徒追加・QRコード作成</button>
   <button class="menuItem" data-go="scr-year">🗓　年度・学期設定</button>
  </div>
  <div class="card" style="margin-top:14px">
@@ -282,7 +282,7 @@ td:first-child,th:first-child{text-align:left}
 
 <!-- 生徒・QR -->
 <section class="screen" id="scr-students">
- <div class="bar"><button class="back" data-go="scr-home">‹</button><h2>生徒追加・QRコード作成</h2></div>
+ <div class="bar"><button class="back" data-go="scr-settings">‹</button><h2>生徒追加・QRコード作成</h2></div>
  <div class="card">
   <label for="classSize">クラスの人数（<span id="rosterYear"></span>の名簿）</label>
   <div class="row">
