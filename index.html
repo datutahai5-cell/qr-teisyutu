@@ -77,6 +77,8 @@ td:first-child,th:first-child{text-align:left}
  .pcard svg{width:130px;height:130px}
  #printArea.small .pcard{width:23%;margin:.7%;padding:5px 0;border-width:1px}
  #printArea.small .pcard .pnum{font-size:17px}
+.pcard .pyear{font-size:13px;font-weight:700;color:#555}
+#printArea.small .pcard .pyear{font-size:10px}
  #printArea.small .pcard svg{width:76px;height:76px}
 }
 @media(max-width:560px){.topHead h1{font-size:30px}.qrMark{width:72px;height:72px;flex-basis:72px}.qrMark i{border-width:8px}.tile{font-size:19px;min-height:104px}.scanBig{font-size:25px}}
@@ -291,21 +293,22 @@ td:first-child,th:first-child{text-align:left}
    <input id="classSize" type="number" min="1" max="60" inputmode="numeric">
    <button id="saveSize" class="sub" style="flex:0 0 110px">保存</button>
   </div>
-  <label for="printKind" style="margin-top:14px">QRの種類</label>
-  <select id="printKind">
-   <option value="">クリアファイル用（番号だけ・使い回し）</option>
-   <option value="JIGAKU">自学に貼る用</option>
-   <option value="KANJI">漢字スキルに貼る用</option>
-   <option value="KEISAN">計算スキルに貼る用</option>
-   <option value="RENRAKU">連絡帳に貼る用</option>
-  </select>
   <label for="printSize" style="margin-top:14px">印刷の大きさ</label>
   <select id="printSize">
    <option value="small">シール用・小さめ（A4に40人分ほど）</option>
    <option value="large">大きめカード（A4に12人分ほど）</option>
   </select>
-  <p><button id="printCards" class="blue" style="width:100%">1〜人数分のQRを印刷する</button></p>
-  <small class="note">クリアファイル用は出席番号だけです。専用QRには番号と種類（自学など）だけが入り、名前は入りません。</small>
+ </div>
+ <div class="card">
+  <label>ずっと使うシール</label>
+  <small class="note">クリアファイル用です。番号だけなので、年度・学年が変わっても貼り替えは要りません。</small>
+  <p><button id="printClear" class="blue" style="width:100%">クリアファイル用を1〜40番まで印刷する</button></p>
+ </div>
+ <div class="card">
+  <label>毎年貼るシール（<span id="printYear"></span>）</label>
+  <small class="note">新しい漢字スキル・計算スキル・連絡帳に貼ります。その年度の人数分だけ印刷します。</small>
+  <div class="destBtns" id="stickerKindBtns" style="margin-top:10px"></div>
+  <p><button id="printYearly" class="blue" style="width:100%">選んだシールを印刷する</button></p>
  </div>
  <div class="card">
   <label>名前（任意・この端末の中だけに保存）</label>
@@ -12772,6 +12775,7 @@ var viewYear=schoolYearOf(today());
 var state=load();
 var statusCat='homework';
 var scanTargetId=null;
+var stickerKind='KANJI';
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function load(){
  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return normalize(s);}catch(e){}
@@ -13137,6 +13141,18 @@ function renderNames(){
  }
  $('classSize').value=state.size;
  var ry=$('rosterYear');if(ry)ry.textContent=yearGradeLabel(viewYear);
+ var py=$('printYear');if(py)py.textContent=yearGradeLabel(viewYear);
+ var kb=$('stickerKindBtns');
+ if(kb){
+  kb.innerHTML='';
+  [['KANJI','漢字スキル'],['KEISAN','計算スキル'],['RENRAKU','連絡帳'],['JIGAKU','自学']].forEach(function(pair){
+   var b=document.createElement('button');
+   b.className='destBtn'+(stickerKind===pair[0]?' on':'');
+   b.textContent=pair[1];
+   b.onclick=function(){stickerKind=pair[0];renderNames();};
+   kb.appendChild(b);
+  });
+ }
 }
 function renderStorage(){
  var bytes=new Blob([JSON.stringify(state)]).size;
@@ -13375,19 +13391,22 @@ $('saveNames').onclick=function(){
  save();renderAll();
  alert('名前をこの端末に保存しました');
 };
-$('printCards').onclick=function(){
+function printStickers(kind){
  var area=$('printArea');area.innerHTML='';
  area.className=($('printSize').value==='small')?'small':'';
- var kind=$('printKind').value;
- for(var n=1;n<=state.size;n++){
+ var count=kind?state.size:Math.max(40,state.size);
+ for(var n=1;n<=count;n++){
   var qr=qrcode(0,'M');qr.addData(payload(n,kind));qr.make();
   var d=document.createElement('div');d.className='pcard';
   d.innerHTML=qr.createSvgTag({cellSize:4,margin:8,scalable:true})
+   +(kind?'<div class="pyear">'+escapeHtml(yearGradeLabel(viewYear))+'</div>':'')
    +'<div class="pnum">'+n+'番'+(kind?'　'+KINDS[kind]:'')+'</div>';
   area.appendChild(d);
  }
  window.print();
-};
+}
+$('printClear').onclick=function(){printStickers('');};
+$('printYearly').onclick=function(){printStickers(stickerKind);};
 function download(blob,name){
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download=name;a.click();
